@@ -19,7 +19,7 @@ const mpPublicKey =
     : import.meta.env.VITE_MP_TEST_PUBLIC_KEY;
 
 initMercadoPago(mpPublicKey, { locale: 'pt-BR' });
-// console.log("Chave Pública do Mercado Pago:", mpPublicKey);
+//  console.log("Chave Pública do Mercado Pago em Mp.jsx:", mpPublicKey);
 
 
 // export default function Mp() {
@@ -185,12 +185,17 @@ export default function Mp() {
           />
 
           {/* Divisor Visual */}
-          <div className="relative my-6">
+          <div className="relative mt-3">
             <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-gray-300"></span></div>
-            <div className="relative flex justify-center text-sm">
-              <span className="bg-white px-2 text-gray-500">Ou pague via Pix direto</span>
+            <div className="relative flex justify-center">
+              <span className="bg-white px-2  text-2xl font-bold text-gray-700">Ou pague via Pix direto.</span>
             </div>
           </div>
+
+          {/* Aviso sobre o comprovante */}
+          <p className="text-center text-amber-600 font-bold">
+            * Atenção: O Pix manual requer confirmação! Envie o comprovante e email do usuário para (87) 99142-1804.
+          </p>
 
           {/* Opção Secundária */}
           <div className="max-w-xs mx-auto">

@@ -52,6 +52,7 @@ const mpPublicKey =
     : import.meta.env.VITE_MP_TEST_PUBLIC_KEY;
 
 initMercadoPago(mpPublicKey, { locale: 'pt-BR' });
+// console.log("Chave Pública do Mercado Pago:", mpPublicKey);
 
 export default function Payment({ preferenceId, orderData }) {
   const [isReady, setIsReady] = useState(false);

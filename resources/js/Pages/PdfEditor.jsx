@@ -21,14 +21,11 @@ import { useDownloadPdfPoster } from '@/Hooks/useDownloadPdfPoster'
 export default function PdfEditor() {
   const { props } = usePage()
   const user = props.auth.user
-
   const { auth } = usePage().props;
 
-  console.log(auth.alertService);
-  console.log(auth.alertService.isBlocked);
-  console.log("Verificando isBlocked:", auth.alertService?.isBlocked);
-
-
+  // console.log(auth.alertService);
+  // console.log(auth.alertService.isBlocked);
+  // console.log("Verificando isBlocked:", auth.alertService?.isBlocked);
 
   const [pdfUrl, setPdfUrl] = useState(null)
   const [pdfDownloadUrl, setPdfDownloadUrl] = useState(null);
@@ -51,6 +48,14 @@ export default function PdfEditor() {
   const [isDragging, setIsDragging] = useState(false);
   const [arquivoOriginal, setArquivoOriginal] = useState(null);
   const inputFileRef = useRef(null);
+  const [ajusteEscala, setAjusteEscala] = useState(100);
+
+
+  // medidas A4 em pontos
+  const A4_WIDTH = 595.28;
+  const A4_HEIGHT = 841.89;
+  const CM_TO_POINTS = 72 / 2.54;
+
 
   // 1. Chame o Hook passando o estado de orientação
   const { isMobile, orientacaoLeitura } = useInitialScreenInfo(orientacao);
@@ -64,6 +69,7 @@ export default function PdfEditor() {
       reader.readAsDataURL(file);
     });
   };
+
 
 
   const resetarConfiguracoes = () => {
@@ -373,6 +379,7 @@ export default function PdfEditor() {
     return { base64, blob, width: newWidth, height: newHeight };
   }
 
+  // 2. Parte dois na lógica do POSTER de modo Geral
   const tratamentoDimensoesBase64 = (base64, colunas, margem = 0.10) => {
 
     return new Promise((resolve) => {
@@ -879,9 +886,12 @@ export default function PdfEditor() {
     };
   }, []); // Array de dependência vazio [] garante que rode APENAS uma vez
 
+
   // Sempre que o PDF ou a página atual mudar, converte a página para imagem
   useEffect(() => {
-    if (!pdfUrl) return;
+
+    // 💡 Só faz a conversão se o PDF veio de um arquivo carregado (arquivoOriginal)    
+    if (!pdfUrl || arquivoOriginal?.type !== 'application/pdf') return;
 
     const converterPaginaParaImagem = async () => {
       setCarregando(true); // Opcional: mostrar spinner durante a rasterização
@@ -910,6 +920,7 @@ export default function PdfEditor() {
     converterPaginaParaImagem();
 
   }, [pdfUrl, paginaAtual]); // Depende de pdfUrl e paginaAtual
+
 
 
   useEffect(() => {
@@ -978,6 +989,212 @@ export default function PdfEditor() {
     renderPDF()
   }, [pdfUrl, paginaAtual, zoom])
 
+  //
+  // Monitora os dados para alimentar o Resumo
+  // useEffect(() => {
+  //   if (!imagemBase64) {
+  //     setResumoTamanho("");
+  //     return;
+  //   }
+
+  //   const img = new Image();
+  //   img.crossOrigin = "Anonymous";
+  //   img.src = imagemBase64;
+
+  //   img.onload = () => {
+  //     const INCH_TO_CM = 2.54;
+  //     const DPI_MAX = 150;
+
+  //     // 1) Área útil em cm
+  //     let larguraCm = 19.0;
+  //     let alturaCm = 27.7;
+  //     if (orientacao === 'paisagem') {
+  //       [larguraCm, alturaCm] = [27.7, 19.0];
+  //     }
+
+  //     // Grid
+  //     const cols = Math.max(ampliacao?.colunas || 1, 1);
+  //     const rows = Math.max(ampliacao?.linhas || 1, 1);
+
+  //     // 2) Converte área útil para polegadas
+  //     const larguraIn = larguraCm / INCH_TO_CM;
+  //     const alturaIn = alturaCm / INCH_TO_CM;
+
+  //     // 3) Tamanho em px de cada pedaço
+  //     const pedacoLarguraPx = img.width / cols;
+  //     const pedacoAlturaPx = img.height / rows;
+
+  //     // 4) DPI teórico para preencher a área
+  //     const dpiX = pedacoLarguraPx / larguraIn;
+  //     const dpiY = pedacoAlturaPx / alturaIn;
+
+  //     // 5) Escolhe DPI limitado a DPI_MAX
+  //     let dpiCanvas = Math.min(dpiX, dpiY, DPI_MAX);
+  //     if (!isFinite(dpiCanvas) || dpiCanvas <= 0) {
+  //       dpiCanvas = Math.min(dpiX || DPI_MAX, dpiY || DPI_MAX, DPI_MAX);
+  //     }
+
+  //     // 6) Área útil em pixels com base no DPI
+  //     const larguraUtilPx = Math.round(larguraIn * dpiCanvas);
+  //     const alturaUtilPx = Math.round(alturaIn * dpiCanvas);
+
+  //     // 7) Dimensões alvo em px
+  //     let larguraAlvoPx, alturaAlvoPx, scale;
+
+  //     if (aspecto) {
+  //       const scaleX = larguraUtilPx / pedacoLarguraPx;
+  //       const scaleY = alturaUtilPx / pedacoAlturaPx;
+  //       scale = Math.min(scaleX, scaleY);
+
+  //       larguraAlvoPx = Math.round(pedacoLarguraPx * scale);
+  //       alturaAlvoPx = Math.round(pedacoAlturaPx * scale);
+  //     } else {
+  //       larguraAlvoPx = larguraUtilPx;
+  //       alturaAlvoPx = alturaUtilPx;
+  //       scale = null;
+  //     }
+
+  //     // 8) Dimensões finais em cm da PARTE e do BANNER
+  //     const printedPartW_cm = (larguraAlvoPx / dpiCanvas) * INCH_TO_CM;
+  //     const printedPartH_cm = (alturaAlvoPx / dpiCanvas) * INCH_TO_CM;
+
+  //     const bannerW_cm = printedPartW_cm * cols;
+  //     const bannerH_cm = printedPartH_cm * rows;
+
+  //     // Atualiza estado do resumo
+  //     setResumoTamanho({
+  //       banner: {
+  //         largura: bannerW_cm.toFixed(1),
+  //         altura: bannerH_cm.toFixed(1),
+  //         partes: cols * rows,
+  //         parte: {
+  //           largura: printedPartW_cm.toFixed(1),
+  //           altura: printedPartH_cm.toFixed(1),
+  //         },
+  //         meta: {
+  //           originalPxW: img.width,
+  //           originalPxH: img.height,
+  //           cols,
+  //           rows,
+  //           dpiCanvas,
+  //           escala: scale,
+  //         },
+  //       },
+  //     });
+  //   };
+
+  //   img.onerror = () => {
+  //     setResumoTamanho("");
+  //     console.error("Erro ao carregar imagemBase64 para cálculo do banner.");
+  //   };
+
+  // }, [imagemBase64, ampliacao, orientacao, aspecto, ajusteEscala]);
+  useEffect(() => {
+    if (!imagemBase64) {
+      setResumoTamanho("");
+      return;
+    }
+
+    const img = new Image();
+    img.crossOrigin = "Anonymous";
+    img.src = imagemBase64;
+
+    img.onload = () => {
+      const INCH_TO_CM = 2.54;
+      const DPI_MAX = 150;
+
+      // 1) Área útil em cm (por página)
+      let larguraCm = 19.0;
+      let alturaCm = 27.7;
+      if (orientacao === 'paisagem') {
+        [larguraCm, alturaCm] = [27.7, 19.0];
+      }
+
+      // Grid
+      const cols = Math.max(ampliacao?.colunas || 1, 1);
+      const rows = Math.max(ampliacao?.linhas || 1, 1);
+
+      // 2) Converte área útil para polegadas
+      const larguraIn = larguraCm / INCH_TO_CM;
+      const alturaIn = alturaCm / INCH_TO_CM;
+
+      // 3) Tamanho em px de cada pedaço original
+      const pedacoLarguraPx = img.width / cols;
+      const pedacoAlturaPx = img.height / rows;
+
+      // 4) DPI teórico para preencher a área útil
+      const dpiX = pedacoLarguraPx / larguraIn;
+      const dpiY = pedacoAlturaPx / alturaIn;
+
+      // 5) Escolhe DPI limitado a DPI_MAX
+      let dpiCanvas = Math.min(dpiX, dpiY, DPI_MAX);
+      if (!isFinite(dpiCanvas) || dpiCanvas <= 0) {
+        dpiCanvas = Math.min(dpiX || DPI_MAX, dpiY || DPI_MAX, DPI_MAX);
+      }
+
+      // 6) Área útil em pixels com base no DPI
+      const larguraUtilPx = Math.round(larguraIn * dpiCanvas);
+      const alturaUtilPx = Math.round(alturaIn * dpiCanvas);
+
+      // 7) Dimensões alvo base da parte (px) respeitando o aspecto
+      let larguraAlvoPx, alturaAlvoPx, scale;
+
+      if (aspecto) {
+        const scaleX = larguraUtilPx / pedacoLarguraPx;
+        const scaleY = alturaUtilPx / pedacoAlturaPx;
+        scale = Math.min(scaleX, scaleY);
+
+        larguraAlvoPx = Math.round(pedacoLarguraPx * scale);
+        alturaAlvoPx = Math.round(pedacoAlturaPx * scale);
+      } else {
+        larguraAlvoPx = larguraUtilPx;
+        alturaAlvoPx = alturaUtilPx;
+        scale = null;
+      }
+
+      // 8) Converte a parte base para cm (100%)
+      const parteBaseW_cm = (larguraAlvoPx / dpiCanvas) * INCH_TO_CM;
+      const parteBaseH_cm = (alturaAlvoPx / dpiCanvas) * INCH_TO_CM;
+
+      // 9) Aplica exatamente o mesmo ajusteEscala do gerarPDF
+      const escalaUser = (ajusteEscala || 100) / 100;
+
+      const printedPartW_cm = parteBaseW_cm * escalaUser;
+      const printedPartH_cm = parteBaseH_cm * escalaUser;
+
+      // Tamanho total do banner
+      const bannerW_cm = printedPartW_cm * cols;
+      const bannerH_cm = printedPartH_cm * rows;
+
+      // Atualiza o estado do Resumo
+      setResumoTamanho({
+        banner: {
+          largura: bannerW_cm.toFixed(1),
+          altura: bannerH_cm.toFixed(1),
+          partes: cols * rows,
+          parte: {
+            largura: printedPartW_cm.toFixed(1),
+            altura: printedPartH_cm.toFixed(1),
+          },
+          meta: {
+            originalPxW: img.width,
+            originalPxH: img.height,
+            cols,
+            rows,
+            dpiCanvas,
+            escala: scale,
+            ajusteEscala,
+          },
+        },
+      });
+    };
+
+    img.onerror = () => {
+      setResumoTamanho("");
+      console.error("Erro ao carregar imagemBase64 para cálculo do banner.");
+    };
+
+  }, [imagemBase64, ampliacao, orientacao, aspecto, ajusteEscala]);
 
   useEffect(() => {
     if (!imagemBase64Original) return;
@@ -998,127 +1215,9 @@ export default function PdfEditor() {
   }, [ampliacao.colunas]);
 
 
-  // const gerarPdfPhp = async (partesRecortadasParaUsar = partesRecortadas) => {
-
-  //   setCarregando(true)
-
-  //   const pdfDoc = await PDFDocument.create()
-
-  //   const a4Retrato = [595.28, 841.89]
-  //   const a4Paisagem = [841.89, 595.28]
-  //   const [pageWidth, pageHeight] = orientacao === 'retrato' ? a4Retrato : a4Paisagem
-
-  //   const CM_TO_POINTS = 28.3465
-  //   const margem = 0 * CM_TO_POINTS // 1 cm em pontos
-
-  //   let pageIndex = 0; // Adiciona um índice para a página atual, começando de 0
-
-  //   for (const parte of partesRecortadasParaUsar) {
-  //     const page = pdfDoc.addPage([pageWidth, pageHeight])
-  //     const imageBytes = await fetch(parte).then(res => res.arrayBuffer())
-
-  //     // const image = parte.includes('png')
-  //     //   ? await pdfDoc.embedPng(imageBytes)
-  //     //   : await pdfDoc.embedJpg(imageBytes)
-  //     // 🔹 Sempre JPEG
-  //     const image = await pdfDoc.embedJpg(imageBytes)
-
-  //     // const escala = Math.min(
-  //     //   (pageWidth - margem * 2) / image.width,
-  //     //   (pageHeight - margem * 2) / image.height
-  //     // )
-
-  //     // Se as partes já vieram redimensionadas, mantém a escala 1:1
-  //     // const escala = Math.min(1, (pageWidth - margem * 2) / image.width, (pageHeight - margem * 2) / image.height)
-  //     // const largura = image.width * escala
-  //     // const altura = image.height * escala
-
-  //     const largura = image.width;
-  //     const altura = image.height;
-
-  //     // const x = margem
-  //     // const y = pageHeight - altura - margem
-
-  //     const x = margem; // A imagem sempre começa da margem esquerda
-
-  //     // === INÍCIO DA NOVA LÓGICA DE POSICIONAMENTO Y ===
-
-  //     // Determina a "linha" atual da imagem original que esta parte representa (0-based)
-  //     const linhaDaImagemOriginal = Math.floor(pageIndex / ampliacao.colunas);
-
-  //     let y;
-  //     // Se for a primeira linha da imagem original (linha 0)
-  //     if (linhaDaImagemOriginal === 0) {
-  //       y = margem; // Alinha a parte inferior da imagem com a margem inferior da página
-  //     }
-  //     // Se for a última linha da imagem original
-  //     else if (linhaDaImagemOriginal === ampliacao.linhas - 1) {
-  //       y = pageHeight - altura - margem; // Alinha a parte superior da imagem com a margem superior da página
-  //     }
-  //     // Se for qualquer linha intermediária (não a primeira nem a última)
-  //     else {
-  //       y = pageHeight - altura - margem; // Alinha a parte superior da imagem com a margem superior da página
-  //     }
-
-  //     page.drawImage(image, { x, y, width: largura, height: altura })
-
-  //     // Número da página
-  //     page.drawText(`${pdfDoc.getPageCount()}`, {
-  //       x: pageWidth - margem,
-  //       y: margem - 10,
-  //       size: 8,
-  //       color: rgb(0, 0, 0),
-  //     })
-
-  //     pageIndex++; // Não esqueça de incrementar o índice da página
-
-  //     // Pontilhado nas bordas
-  //     const desenharLinhaPontilhada = (x1, y1, x2, y2, segmento = 5, espaco = 20) => {
-  //       const dx = x2 - x1
-  //       const dy = y2 - y1
-  //       const comprimento = Math.sqrt(dx * dx + dy * dy)
-  //       const passos = Math.floor(comprimento / (segmento + espaco))
-  //       const incX = dx / comprimento
-  //       const incY = dy / comprimento
-  //       for (let i = 0; i < passos; i++) {
-  //         const inicioX = x1 + (segmento + espaco) * i * incX
-  //         const inicioY = y1 + (segmento + espaco) * i * incY
-  //         const fimX = inicioX + segmento * incX
-  //         const fimY = inicioY + segmento * incY
-  //         page.drawLine({
-  //           start: { x: inicioX, y: inicioY },
-  //           end: { x: fimX, y: fimY },
-  //           thickness: 0.5,
-  //           color: rgb(0.7, 0.7, 0.7),
-  //         })
-  //       }
-  //     }
-  //     desenharLinhaPontilhada(margem, margem, pageWidth - margem, margem)
-  //     desenharLinhaPontilhada(margem, pageHeight - margem, pageWidth - margem, pageHeight - margem)
-  //     desenharLinhaPontilhada(margem, margem, margem, pageHeight - margem)
-  //     desenharLinhaPontilhada(pageWidth - margem, margem, pageWidth - margem, pageHeight - margem)
-  //   }
-
-  //   const pdfBytes = await pdfDoc.save()
-  //   const blob = new Blob([pdfBytes], { type: 'application/pdf' })
-
-  //   // ⚡ PDF para preview
-  //   setPdfUrl(URL.createObjectURL(blob))
-
-  //   // ⚡ PDF para download (não será alterado ao folhear)
-  //   setPdfDownloadUrl(URL.createObjectURL(blob));
-
-  //   setCarregando(false)
-
-  //   setPaginaAtual(1)
-  // }
-
-
-
   // =========================================================
   // GERAÇÃO DE PDF
   // =========================================================
-
   const gerarPDF = async (dadosPartes) => {
 
     const { partes, dpiCanvas, larguraFinalCm: larguraParteCm, alturaFinalCm: alturaParteCm } = dadosPartes;
@@ -1128,15 +1227,15 @@ export default function PdfEditor() {
     setCarregando(true)
 
     const pdfDoc = await PDFDocument.create();
+
     // USO DO PARÂMETRO 'orientacao' AQUI TAMBÉM
-    const a4Retrato = [595.28, 841.89];
-    const a4Paisagem = [841.89, 595.28];
+    const a4Retrato = [A4_WIDTH, A4_HEIGHT];
+    const a4Paisagem = [A4_HEIGHT, A4_WIDTH];
     const [pageWidth, pageHeight] = orientacao === 'retrato' ? a4Retrato : a4Paisagem;
 
     console.log(`🖨️ Gerando PDF (${orientacao})`);
     console.log(`🧩 Cada parte: ${larguraParteCm.toFixed(2)}cm × ${alturaParteCm.toFixed(2)}cm`);
 
-    const CM_TO_POINTS = 72 / 2.54;
     const margem = 1 * CM_TO_POINTS;
 
     for (const parte of partes) {
@@ -1161,16 +1260,15 @@ export default function PdfEditor() {
         }
       }
 
-      // 🔹 Converte o tamanho em cm para points
-      const larguraPt = larguraParteCm * CM_TO_POINTS;
-      const alturaPt = alturaParteCm * CM_TO_POINTS;
+      const escala = ajusteEscala / 100;
 
-      // 🔹 Alinhar no topo e à esquerda (PDF-lib usa origem no canto inferior)
-      const x = margem;
-      const y = page.getHeight() - alturaPt - margem;
+      // 🔹 Converte o tamanho em cm para points
+      const larguraPt = larguraParteCm * CM_TO_POINTS * escala;
+      const alturaPt = alturaParteCm * CM_TO_POINTS * escala;
+
       //Centralizar
-      // const x = margem + (pageWidth - margem * 2 - larguraPt) / 2;
-      // const y = margem + (pageHeight - margem * 2 - alturaPt) / 2;
+      const x = (pageWidth - larguraPt) / 2;
+      const y = pageHeight - alturaPt - margem;
 
       page.drawImage(image, { x, y, width: larguraPt, height: alturaPt });
 
@@ -1182,33 +1280,80 @@ export default function PdfEditor() {
         color: rgb(0, 0, 0),
       })
 
-      // Pontilhado nas bordas
-      const desenharLinhaPontilhada = (x1, y1, x2, y2, segmento = 5, espaco = 30) => {
-        const dx = x2 - x1
-        const dy = y2 - y1
-        const comprimento = Math.sqrt(dx * dx + dy * dy)
-        const passos = Math.floor(comprimento / (segmento + espaco))
-        const incX = dx / comprimento
-        const incY = dy / comprimento
-        for (let i = 0; i < passos; i++) {
-          const inicioX = x1 + (segmento + espaco) * i * incX
-          const inicioY = y1 + (segmento + espaco) * i * incY
-          const fimX = inicioX + segmento * incX
-          const fimY = inicioY + segmento * incY
-          page.drawLine({
-            start: { x: inicioX, y: inicioY },
-            end: { x: fimX, y: fimY },
-            thickness: 0.5,
-            color: rgb(0.7, 0.7, 0.7),
-          })
-        }
-      }
+      // =========================================================
+      // 📐 DESENHAR MARCAS DE CORTE NOS 4 CANTOS (Crop Marks)
+      // =========================================================
+      const desenharMarcasDeCorte = (tamanhoMarca = 15) => {
+        const corMarca = rgb(0.5, 0.5, 0.5); // Cinza neutro
+        const espessura = 0.5;
 
-      desenharLinhaPontilhada(margem, margem, pageWidth - margem, margem)
-      desenharLinhaPontilhada(margem, pageHeight - margem, pageWidth - margem, pageHeight - margem)
-      desenharLinhaPontilhada(margem, margem, margem, pageHeight - margem)
-      desenharLinhaPontilhada(pageWidth - margem, margem, pageWidth - margem, pageHeight - margem)
+        const xMin = margem;
+        const xMax = pageWidth - margem;
+        const yMin = margem;
+        const yMax = pageHeight - margem;
+
+        // 1. Canto Inferior Esquerdo (Bottom-Left)
+        page.drawLine({ start: { x: xMin - tamanhoMarca, y: yMin }, end: { x: xMin, y: yMin }, thickness: espessura, color: corMarca });
+        page.drawLine({ start: { x: xMin, y: yMin - tamanhoMarca }, end: { x: xMin, y: yMin }, thickness: espessura, color: corMarca });
+
+        // 2. Canto Inferior Direito (Bottom-Right)
+        page.drawLine({ start: { x: xMax, y: yMin }, end: { x: xMax + tamanhoMarca, y: yMin }, thickness: espessura, color: corMarca });
+        page.drawLine({ start: { x: xMax, y: yMin - tamanhoMarca }, end: { x: xMax, y: yMin }, thickness: espessura, color: corMarca });
+
+        // 3. Canto Superior Esquerdo (Top-Left)
+        page.drawLine({ start: { x: xMin - tamanhoMarca, y: yMax }, end: { x: xMin, y: yMax }, thickness: espessura, color: corMarca });
+        page.drawLine({ start: { x: xMin, y: yMax }, end: { x: xMin, y: yMax + tamanhoMarca }, thickness: espessura, color: corMarca });
+
+        // 4. Canto Superior Direito (Top-Right)
+        page.drawLine({ start: { x: xMax, y: yMax }, end: { x: xMax + tamanhoMarca, y: yMax }, thickness: espessura, color: corMarca });
+        page.drawLine({ start: { x: xMax, y: yMax }, end: { x: xMax, y: yMax + tamanhoMarca }, thickness: espessura, color: corMarca });
+      };
+
+      // 🚀 Chama a função no PDF
+      desenharMarcasDeCorte(15); // 15pt de comprimento para cada traço no canto
+
+      // =========================================================
+      // 🧪 BLOCO DE TESTE / DEBUG (Remover após testar)
+      // =========================================================
+
+      // 1. Informações numéricas dos tamanhos
+      // const textoDebug = [
+      //   `Canvas/Parte: ${larguraParteCm.toFixed(2)}cm x ${alturaParteCm.toFixed(2)}cm`,
+      //   `Tamanho Img (Pt): ${larguraPt.toFixed(1)}pt x ${alturaPt.toFixed(1)}pt`,
+      //   `Posição Img (x, y): x=${x.toFixed(1)}, y=${y.toFixed(1)}`,
+      //   `Página (Pt): ${pageWidth.toFixed(1)}pt x ${pageHeight.toFixed(1)}pt`,
+      //   `Margem: ${margem.toFixed(1)}pt (1cm)`
+      // ].join(' | ');
+
+      // // Imprime os valores no rodapé da página
+      // page.drawText(textoDebug, {
+      //   x: margem,
+      //   y: 15,
+      //   size: 8,
+      //   color: rgb(1, 0, 0), // Texto em vermelho para destacar
+      // });
+
+      // // 2. Moldura vermelha ao redor da IMAGEM para ver a borda real dela
+      // page.drawRectangle({
+      //   x: x,
+      //   y: y,
+      //   width: larguraPt,
+      //   height: alturaPt,
+      //   borderWidth: 1,
+      //   borderColor: rgb(1, 0, 0), // Borda vermelha exatamente no limite da imagem
+      // });
+
+      // // 3. Moldura azul na ÁREA ÚTIL (descontando as margens)
+      // page.drawRectangle({
+      //   x: margem,
+      //   y: margem,
+      //   width: pageWidth - (2 * margem),
+      //   height: pageHeight - (2 * margem),
+      //   borderWidth: 1,
+      //   borderColor: rgb(0, 0, 1), // Borda azul do limite da margem
+      // });
     }
+
 
     const pdfBytes = await pdfDoc.save();
     const blob = new Blob([pdfBytes], { type: 'application/pdf' });
@@ -1232,98 +1377,6 @@ export default function PdfEditor() {
 
   const { processarDownload, estaBaixando } = useDownloadPdfPoster();
 
-  useEffect(() => {
-    if (!imagemBase64) {
-      setResumoTamanho("");
-      return;
-    }
-
-    const img = new Image();
-
-    img.crossOrigin = "Anonymous";
-    img.src = imagemBase64;
-
-    img.onload = () => {
-      // medidas A4 em pontos
-      const A4_WIDTH = 595.28;
-      const A4_HEIGHT = 841.89;
-      const CM_TO_POINTS = 28.3465;
-
-      // orientação
-      const pageWidth = orientacao === "retrato" ? A4_WIDTH : A4_HEIGHT;
-      const pageHeight = orientacao === "retrato" ? A4_HEIGHT : A4_WIDTH;
-
-      // margem (1 cm usado no gerarPDF)
-      const margem = 1 * CM_TO_POINTS;
-
-      // grid
-      const cols = Math.max(ampliacao?.colunas || 1, 1);
-      const rows = Math.max(ampliacao?.linhas || 1, 1);
-
-      // pixels da imagem original
-      const originalPxW = img.width;
-      const originalPxH = img.height;
-
-      // pixels de uma parte (recorte)
-      const partPxW = originalPxW / cols;
-      const partPxH = originalPxH / rows;
-
-      // área disponível dentro da página (em pontos)
-      const availableW = pageWidth - margem * 2;
-      const availableH = pageHeight - margem * 2;
-
-      // escalas possíveis
-      const widthScale = availableW / partPxW;
-      const heightScale = availableH / partPxH;
-
-      // se aspecto = true → mantém proporção (fit)
-      // se aspecto = false → força altura cheia (fill by height)
-      const escala = aspecto
-        ? Math.min(widthScale, heightScale)
-        : heightScale;
-
-      // tamanho impresso de cada parte em pontos
-      const printedPartW_pts = partPxW * escala;
-      const printedPartH_pts = partPxH * escala;
-
-      // tamanho total do banner
-      const bannerW_pts = cols * printedPartW_pts;
-      const bannerH_pts = rows * printedPartH_pts;
-
-      const toCm = (pts) => (pts / CM_TO_POINTS).toFixed(1);
-
-      setResumoTamanho({
-        banner: {
-          largura: toCm(bannerW_pts),
-          altura: toCm(bannerH_pts),
-          partes: cols * rows,
-          parte: {
-            largura: toCm(printedPartW_pts),
-            altura: toCm(printedPartH_pts),
-          },
-          meta: {
-            originalPxW,
-            originalPxH,
-            cols,
-            rows,
-            widthScale: +widthScale.toFixed(3),
-            heightScale: +heightScale.toFixed(3),
-            escala: +escala.toFixed(3),
-            pageWidth,
-            pageHeight,
-            margem,
-          },
-        },
-      });
-    };
-
-    img.onerror = () => {
-      setResumoTamanho("");
-      console.error("Erro ao carregar imagemBase64 para cálculo do banner.");
-    };
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [imagemBase64, ampliacao, orientacao, aspecto]);
 
   const removerImagem = () => {
     setImagemBase64(null);
@@ -1403,6 +1456,7 @@ export default function PdfEditor() {
                 </div>
               </div>
 
+              {/*Colunas vs Linhas*/}
               <div className="w-full flex flex-col">
                 <label className="block mb-2 pro-label text-xl text-center">Ampliação:</label>
                 <div className="flex gap-4 w-full">
@@ -1459,6 +1513,36 @@ export default function PdfEditor() {
                   </div>
 
                 </div>
+              </div>
+
+              <div className="pt-4 border-t border-gray-100">
+                <label htmlFor="scale-factor" className="block font-medium text-gray-700 mb-2">
+                  Fator de Escala (para pequenos Ajustes no tamanho)
+                </label>
+
+                {/* Barra Deslizante (Slider) */}
+                <input
+                  id="scale-factor-slider"
+                  type="range"
+                  min="5"
+                  max="100"
+                  step="5"
+                  value={ajusteEscala}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    // Garante que só atualiza se for um número válido
+                    setAjusteEscala(isNaN(val) ? 1 : val);
+                    setAlteracoesPendentes(true);
+
+                  }}
+                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer range-lg focus:outline-none"
+                />
+
+                {/* Exibe o valor atual para a barra deslizante */}
+                <div className="text-sm font-semibold text-gray-900 mt-2">
+                  Valor Atual: {ajusteEscala}%
+                </div>
+
               </div>
 
               <br />

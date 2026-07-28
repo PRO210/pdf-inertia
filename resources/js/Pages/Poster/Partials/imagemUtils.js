@@ -74,23 +74,22 @@ export function calcularRedimensionamentoProporcional(
   console.log(`Escala aplicada: ${scale !== null ? scale : 'preenchimento total (esticado)'}`);
   console.groupEnd(`Aspecto: ${aspecto ? 'Mantendo proporção' : 'Esticando para preencher área útil'}`);
 
-  // 9) faz os cortes no canvas (usando larguraAlvoPx/alturaAlvoPx como destino)
+  // 9) faz os cortes no canvas
   const partes = [];
-
-  const destCanvas = document.createElement('canvas');
-  destCanvas.width = Math.max(1, Math.round(larguraAlvoPx));
-  destCanvas.height = Math.max(1, Math.round(alturaAlvoPx));
-  
-  const ctx = destCanvas.getContext('2d');
 
   for (let linha = 0; linha < numLinhas; linha++) {
     for (let coluna = 0; coluna < numColunas; coluna++) {
+      // Cria um canvas limpo para cada pedaço
+      const destCanvas = document.createElement('canvas');
+      destCanvas.width = Math.max(1, Math.round(larguraAlvoPx));
+      destCanvas.height = Math.max(1, Math.round(alturaAlvoPx));
+      const ctx = destCanvas.getContext('2d');
+
       const sx = (img.width / numColunas) * coluna;
       const sy = (img.height / numLinhas) * linha;
       const sw = img.width / numColunas;
       const sh = img.height / numLinhas;
 
-      ctx.clearRect(0, 0, destCanvas.width, destCanvas.height);
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, destCanvas.width, destCanvas.height);
 
       partes.push(destCanvas.toDataURL('image/jpeg', 1));
