@@ -1,48 +1,3 @@
-// import { useState } from "react";
-// import { initMercadoPago, Wallet } from "@mercadopago/sdk-react";
-
-// // Verifica se está em produção ou desenvolvimento
-// const mpPublicKey =
-//   import.meta.env.MODE === 'production'
-//     ? import.meta.env.VITE_MP_PROD_PUBLIC_KEY
-//     : import.meta.env.VITE_MP_TEST_PUBLIC_KEY;
-
-// initMercadoPago(mpPublicKey, { locale: 'pt-BR' });
-
-// // console.log("Chave Pública do Mercado Pago Payment:", mpPublicKey);
-
-// export default function Payment({ preferenceId, orderData }) {
-
-//   const [isReady, setIsReady] = useState(false);
-//   const paymentClass = `payment-form dark ${!isReady ? 'payment-form--hidden' : ''}`;
-
-//   const handleOnReady = () => setIsReady(true);
-
-//   return (
-//     <div className={paymentClass}>
-//       <div className="container_payment">
-//         <h2>Checkout Payment</h2>
-//         <div className="products">
-//           <h2 className="title">Resumo</h2>
-//           <div className="item">
-//             <span className="price">R$ {orderData.price},00</span>
-//             <p>Meses contratados {orderData.quantity}</p>
-//           </div>
-//           <div className="total">
-//             Total: <span className="price">R$ {orderData.amount},00</span>
-//           </div>
-//         </div>
-
-//         <div className="payment-details">
-//           {preferenceId && (
-//             <Wallet initialization={{ preferenceId: preferenceId }} onReady={handleOnReady} />
-//           )}
-//         </div>
-
-//       </div>
-//     </div>
-//   );
-// }
 import { useState } from "react";
 import { initMercadoPago, Wallet } from "@mercadopago/sdk-react";
 
@@ -84,10 +39,9 @@ export default function Payment({ preferenceId, orderData }) {
   return (
     <div className={paymentClass}>
       <div className="container_payment">
-        <h2 className="text-xl font-bold mb-4 text-purple-600 text-center">Finalizar Pagamento</h2>
 
         <div className="products bg-gray-50 p-4 rounded-lg mb-4">
-          <h2 className="title font-semibold border-b pb-2 mb-2">Resumo do Pedido</h2>
+          <h2 className="title font-semibold border-b pb-2 mb-2 text-center">Resumo do Pedido</h2>
 
           {renderDetails()}
 
@@ -99,7 +53,22 @@ export default function Payment({ preferenceId, orderData }) {
           </div>
         </div>
 
-        <div className="payment-details mt-6">
+        {/* AVISO DE CLAREZA PARA O USUÁRIO */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3.5 mb-4 text-center">
+          <p className="text-lg text-blue-900 font-medium">
+            💡 <strong>Não é necessário ter conta no Mercado Pago!</strong>
+          </p>
+          <p className="text-sm text-blue-700 mt-1">
+            Você pode pagar via <strong>Pix, Cartão de Crédito ou Boleto</strong> diretamente a seguir.
+          </p>
+        </div>
+
+        {/* SELO DE SEGURANÇA */}
+        <div className="flex items-center justify-center gap-2 text-xs text-gray-500 mb-4">
+          <span>🔒 Pagamento 100% Seguro e Criptografado</span>
+        </div>
+
+        <div className="payment-details mt-4">
           {preferenceId && (
             <Wallet
               initialization={{ preferenceId: preferenceId }}
@@ -107,6 +76,7 @@ export default function Payment({ preferenceId, orderData }) {
             />
           )}
         </div>
+
       </div>
     </div>
   );

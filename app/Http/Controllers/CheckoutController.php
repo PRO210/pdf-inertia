@@ -99,15 +99,15 @@ class CheckoutController extends Controller
                 ],
                 "payer" => $validated['payer'],
                 "external_reference" => (string) $payment->id,
-                // "notification_url" => url('https://f3d7-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok/webhooks/mercadopago'),
+                // "notification_url" => url('https://3c6e-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok-free.app/webhooks/mercadopago'),
                 "notification_url" => url('https://pdfeditor.proandre.com.br/webhooks/mercadopago'),
                 "back_urls" => [
                     "success" => route('pagamento.retorno'),
                     "failure" => route('pagamento.retorno'),
                     "pending" => route('pagamento.retorno'),
-                    // "success" => url('https://f3d7-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok/pagamento.retorno'),
-                    // "failure" => url('https://f3d7-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok/pagamento.retorno'),
-                    // "pending" => url('https://f3d7-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok/pagamento.retorno'),
+                    // "success" => url('https://3c6e-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok-free.app/pagamento.retorno'),
+                    // "failure" => url('https://3c6e-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok-free.app/pagamento.retorno'),
+                    // "pending" => url('https://3c6e-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok-free.app/pagamento.retorno'),
                 ],
                 "auto_return" => "approved",
             ]);
@@ -368,6 +368,7 @@ class CheckoutController extends Controller
         $wallet = $wallet->merge(
             $payments->map(fn($p) => [
                 'id' => $p->id,
+                'preference_id' => $p->preference_id,
                 'type' => 'entrada',
                 'updated' => $updated,
                 'updated_payment_id' => $updatedPaymentId,
@@ -394,7 +395,9 @@ class CheckoutController extends Controller
         // 1. Calcular o Total de Entradas (Pagamentos)
         $totalEntradas = $payments->sum(function ($p) {
             // Certifique-se de que a lógica de cálculo aqui corresponde à lógica no mapeamento da carteira
-            return $p->quantity * $p->unit_price;
+            // return $p->quantity * $p->unit_price;
+            return $p->status === 'approved' ? ($p->quantity * $p->unit_price) : 0;
+
         });
 
         // 2. Calcular o Total de Gastos (Saídas/Usos de Crédito)

@@ -21,17 +21,25 @@ export default function Welcome({ auth, laravelVersion, phpVersion }) {
             <div className="bg-gray-50 text-black/50 dark:bg-black dark:text-white/50">
                 <div className="relative flex min-h-screen flex-col items-center justify-center selection:bg-[#FF2D20] selection:text-white">
                     <div className="relative w-full max-w-2xl px-6 lg:max-w-7xl">
-                        <header className="grid grid-cols-2 items-center gap-2 py-10 lg:grid-cols-3">
-                            <div className="flex lg:col-start-2 lg:justify-center">
+                        {/* No <header> pai, altere de grid-cols-2 para grid-cols-1 no mobile */}
+                        <header className="grid grid-cols-1 items-center gap-2 py-10 lg:grid-cols-3">
 
+                            {/* O container agora ocupa 100% da largura (w-full) e centraliza o conteúdo interno */}
+                            <div className="w-full col-span-1 flex justify-center items-center lg:col-start-2">
                                 {auth.user ? (
-                                    <Link href={route('dashboard')}>
-                                        <div className="flex lg:col-start-2 lg:justify-center">
-                                            <img className="text-white lg:h-16 lg:text-[#FF2D20] rounded" src="/imagens/logo.png" alt="Logo" />
-                                        </div>
+                                    <Link href={route('dashboard')} className="flex justify-center w-full">
+                                        <img
+                                            className="h-auto max-w-full  text-white lg:text-[#FF2D20] rounded object-contain"
+                                            src="/imagens/logo.png"
+                                            alt="Logo"
+                                        />
                                     </Link>
                                 ) : (
-                                    <img className="h-12 w-auto text-white lg:h-16 lg:text-[#FF2D20] rounded" src="/imagens/logo.png" alt="Logo" />
+                                    <img
+                                        className="h-auto max-w-full text-white lg:text-[#FF2D20] rounded object-contain"
+                                        src="/imagens/logo.png"
+                                        alt="Logo"
+                                    />
                                 )}
                             </div>
                             <nav className="-mx-3 flex flex-1 justify-end">
@@ -157,7 +165,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion }) {
                                     <div className="overflow-hidden rounded hover:shadow-md bg-[#FF2D20]/10 transition pb-6">
                                         <div className="p-4 text-xl text-center">
                                             <p className="font-semibold text-black dark:text-white">
-                                              Adicione, <strong> retire,escreva,coloque imagens e muito mais!  </strong>
+                                                Adicione, <strong> retire,escreva,coloque imagens e muito mais!  </strong>
                                             </p>
                                         </div>
                                         <img
@@ -224,6 +232,21 @@ export default function Welcome({ auth, laravelVersion, phpVersion }) {
                                             className="px-2 max-h-36 m-auto object-contain transform transition-transform duration-300 hover:scale-105"
                                             src="imagens/imagem-to-anime.png"
                                             alt="ilustração de imagem"
+                                        />
+                                    </div>
+                                </Link>
+
+                                <Link href={route('pdf.pagamentos')} className="flex flex-col items-center justify-start h-full">
+                                    <div className="overflow-hidden rounded shadow-md bg-[#FF2D20]/10 hover:shadow-lg transition pb-6">
+                                        <div className="p-4 text-xl text-center">
+                                            <p className="font-semibold text-black dark:text-white">
+                                                Fique tranquilo nosso sistema de créditos é integrado ao MP para sua segurança.
+                                            </p>
+                                        </div>
+                                        <img
+                                            className="px-2 object-contain transform transition-transform duration-300 hover:scale-105"
+                                            src="/imagens/Logos Mercado Pago 2025--fb6f16c9/Logos Mercado Pago 2025/Uso digital - RGB/PNGs/MP_RGB_HANDSHAKE_color_horizontal.png"
+                                            alt="pagamentos"
                                         />
                                     </div>
                                 </Link>

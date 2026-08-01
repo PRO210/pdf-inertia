@@ -5,6 +5,41 @@ import Footer from '@/Components/Footer';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import FullScreenSpinner from '@/Components/FullScreenSpinner';
 
+// Função auxiliar (pode ficar fora do componente ou em um arquivo de utils)
+const getStatusColor = (status, createdAt) => {
+  // Se for pendente mas já passou das 24h, tratar como expirado (neutro/cinza)
+  if (status === 'pending' && !isLessThan24Hours(createdAt)) {
+    return 'text-gray-400';
+  }
+
+  switch (status) {
+    case 'approved':
+      return 'text-green-600';
+    case 'pending':
+      return 'text-yellow-600';
+    default:
+      return 'text-red-600';
+  }
+};
+
+const isLessThan24Hours = (dateString) => {
+  if (!dateString) return false;
+
+  const createdAt = new Date(dateString).getTime();
+  const now = new Date().getTime();
+  const twentyFourHoursInMs = 24 * 60 * 60 * 1000;
+  const diffInHours = (now - createdAt) / (1000 * 60 * 60);
+
+  // DEBUG LOGS (Remova ou comente após testar)
+  // console.log("--- DEBUG 24H ---");
+  // console.log("Data do item:", dateString);
+  // console.log("Horas decorridas:", diffInHours.toFixed(2), "horas");
+  // console.log("É menor que 24h?", diffInHours < 24);
+
+  return (now - createdAt) < twentyFourHoursInMs;
+};
+
+
 export default function Index({
   status = null,
   mensagem = null,
@@ -62,7 +97,7 @@ export default function Index({
         setResumo(res.data.resumo_carteira);
       }
 
-      // console.log("📘 Wallet:", res.data);
+      //  console.log("📘 Wallet:", res.data);
 
       return res.data;
     } catch (err) {
@@ -171,7 +206,7 @@ export default function Index({
           <thead className="bg-gray-100">
             <tr>
               <th className="p-3 border">#</th>
-              <th className="p-3 border">Tipo</th>
+              {/* <th className="p-3 border">Tipo</th> */}
               <th className="p-3 border">Descrição</th>
               <th className="p-3 border">Valor</th>
               <th className="p-3 border">Criado em</th>
@@ -181,18 +216,19 @@ export default function Index({
 
           <tbody>
             {items.length > 0 ? (
-              items.map((item) => {
+              items.map((item, index) => {
                 const isEntrada = item.type === 'entrada';
                 return (
                   <tr key={item.id} className="border-b hover:bg-gray-50">
-                    <td className="p-2 border text-center">{item.id}</td>
+                    {/* <td className="p-2 border text-center">{item.id}</td> */}
+                    <td className="p-2 border text-center">{index + 1}</td>
 
-                    <td
+                    {/* <td
                       className={`p-2 border font-semibold ${isEntrada ? 'text-green-600' : 'text-red-600'
                         }`}
                     >
                       {isEntrada ? 'Entrada' : 'Saída'}
-                    </td>
+                    </td> */}
 
                     <td className="p-2 border">{item.description ?? '—'}</td>
 
@@ -207,15 +243,28 @@ export default function Index({
                       {new Date(item.created_at).toLocaleString('pt-BR')}
                     </td>
 
-                    <td
-                      className={`p-2 border ${item.status === "approved"
-                        ? "text-green-600"
-                        : item.status === "pending"
-                          ? "text-yellow-600"
-                          : "text-red-600"
-                        }`}
-                    >
-                      {formatStatus(item.status)}
+                    <td className={`p-2 border ${getStatusColor(item.status)}`}>
+                      <div className="flex items-center gap-4">
+                        {/* 1. Pendente dentro das 24h: Exibe o botão de pagamento */}
+                        {item.preference_id && item.status === "pending" && isLessThan24Hours(item.created_at) ? (
+                          <a
+                            href={`https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=${item.preference_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex flex-1 items-center justify-center bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded transition-colors shadow-sm"
+                          >
+                            <span>{formatStatus(item.status)}</span>
+                          </a>
+                        ) : (
+                          /* 2. Se não atender aos requisitos do botão */
+                          <span className="font-bold inline-flex flex-1 items-center justify-center">
+                            {/* Se for pendente mas já passou de 24h, exibe 'Expirado' */}
+                            {item.status === "pending" && !isLessThan24Hours(item.created_at)
+                              ? "Expirado"
+                              : formatStatus(item.status)}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                   </tr>
@@ -230,6 +279,7 @@ export default function Index({
             )}
           </tbody>
         </table>
+
         <div className="flex justify-center mt-4 gap-2">
           <button
             disabled={!wallet?.prev_page_url}

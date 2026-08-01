@@ -104,21 +104,21 @@ export default function GetPayments() {
                   <a
                     href={`https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=${p.preference_id}`}
                     target="_blank"
-                    className="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded text-xs"
+                    className="bg-blue-500 hover:bg-blue-600 text-white px-2 p-1 rounded "
                   >
                     Pagar
                   </a>
                 )}
                 <button
                   onClick={() => handleCancelPayment(p.id)}
-                  className="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-xs"
+                  className="bg-red-500 hover:bg-red-600 text-white px-2 p-1 rounded "
                 >
-                  Apagar
+                  Limpar
                 </button>
               </div>
             );
           }
-          return <span className="text-gray-400 text-xs italic">Concluído</span>;
+          return <span className="italic">Concluído</span>;
         }
       }
 
