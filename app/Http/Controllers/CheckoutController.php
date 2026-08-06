@@ -50,6 +50,7 @@ class CheckoutController extends Controller
             ? env('VITE_APP_MP_PROD_TOKEN')
             : env('VITE_APP_MP_TEST_TOKEN');
 
+
         MercadoPagoConfig::setAccessToken($accessToken);
 
         // 3. Validação dos dados (agora só 1 item)
@@ -72,7 +73,7 @@ class CheckoutController extends Controller
 
         $client = new PreferenceClient();
 
-        try {           
+        try {
 
             // 5. Salvando o Item na Tabela 'payments'
             $payment = Payment::create([
@@ -83,7 +84,7 @@ class CheckoutController extends Controller
                 'unit_price'         => $validated['item']['unit_price'],
                 'type'               => $validated['type'],
                 'status'             => 'pending',
-                'date_created'       => now(),              
+                'date_created'       => now(),
                 'date_of_expiration' => null,
             ]);
 
@@ -99,15 +100,15 @@ class CheckoutController extends Controller
                 ],
                 "payer" => $validated['payer'],
                 "external_reference" => (string) $payment->id,
-                // "notification_url" => url('https://3c6e-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok-free.app/webhooks/mercadopago'),
+                // "notification_url" => url('https://addb-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok/webhooks/mercadopago'),
                 "notification_url" => url('https://pdfeditor.proandre.com.br/webhooks/mercadopago'),
                 "back_urls" => [
                     "success" => route('pagamento.retorno'),
                     "failure" => route('pagamento.retorno'),
                     "pending" => route('pagamento.retorno'),
-                    // "success" => url('https://3c6e-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok-free.app/pagamento.retorno'),
-                    // "failure" => url('https://3c6e-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok-free.app/pagamento.retorno'),
-                    // "pending" => url('https://3c6e-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok-free.app/pagamento.retorno'),
+                    // "success" => url('https://addb-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok/pagamento.retorno'),
+                    // "failure" => url('https://addb-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok/pagamento.retorno'),
+                    // "pending" => url('https://addb-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok/pagamento.retorno'),
                 ],
                 "auto_return" => "approved",
             ]);
@@ -132,6 +133,160 @@ class CheckoutController extends Controller
             ], 400);
         }
     }
+
+    /**
+     * Cria uma Preferência de PIX no Mercado Pago e salva os itens na tabela 'payments'.
+     */
+    public function createPixPayment(Request $request)
+    {
+        // 1. Autenticação
+        $userId = Auth::id();
+
+        if (!$userId) {
+            return response()->json(['error' => 'Usuário não autenticado.'], 401);
+        }
+
+        // 2. Configuração do SDK
+        $accessToken = env('APP_ENV') === 'production'
+            ? env('VITE_APP_MP_PROD_TOKEN')
+            : env('VITE_APP_MP_TEST_TOKEN');
+
+        MercadoPagoConfig::setAccessToken($accessToken);
+
+        // 3. Validação dos Dados
+        $item = $request->input('items.0');
+
+        $validated = validator([
+            'item'  => $item,
+            'payer' => $request->input('payer'),
+            'type'  => $request->input('type'),
+        ], [
+            'item.title'      => 'required|string|max:255',
+            'item.quantity'   => 'required|integer|min:1',
+            'item.unit_price' => 'required|numeric|min:0.01',
+            'payer.name'      => 'required|string|max:255',
+            'payer.email'     => 'required|email',
+            'type'            => 'required|string|in:mensalidade,extra',
+        ])->validate();
+
+        // 4. Salva o registro inicial no banco
+        $payment = Payment::create([
+            'user_id'            => $userId,
+            'description'        => $validated['item']['title'],
+            'quantity'           => $validated['item']['quantity'],
+            'unit_price'         => $validated['item']['unit_price'],
+            'type'               => $validated['type'],
+            'status'             => 'pending',
+            'date_created'       => now(),
+        ]);
+
+        // 5. Instancia o PaymentClient para Pagamento Transparente
+        $client = new PaymentClient();
+
+        try {
+            $totalAmount = (float) ($validated['item']['quantity'] * $validated['item']['unit_price']);
+
+            $cpf = preg_replace('/[^0-9]/', '', $request->input('payer.cpf', '12345678909'));
+
+            // Criação da transação via PIX
+            $mpPayment = $client->create([
+                "transaction_amount"  => $totalAmount,
+                "description"         => $validated['item']['title'],
+                "payment_method_id"   => "pix",
+                "external_reference"  => (string) $payment->id,
+                // "notification_url" => url('https://8a51-2804-11ec-2090-7a21-a98b-905f-8b61-2fed.ngrok-free.app/webhooks/mercadopago'),
+                "notification_url"    => url('https://pdfeditor.proandre.com.br/webhooks/mercadopago'),
+                "payer"               => [
+                    "email"      => $validated['payer']['email'],
+                    "first_name" => $validated['payer']['name'],
+                    "identification" => [
+                        "type"   => "CPF",
+                        "number" => $cpf
+                        // O preg_replace remove pontos e traços automaticamente
+                    ]
+                ]
+            ]);
+
+            // 6. Atualiza o banco local com o ID retornado do Mercado Pago
+            $payment->update([
+                'preference_id' => (string) $mpPayment->id,
+            ]);
+
+            // 7. Retorna os dados do Pix para a interface (Frontend)
+            return response()->json([
+                'success'          => true,
+                'paymentId'        => $mpPayment->id,
+                'qrCode'           => $mpPayment->point_of_interaction->transaction_data->qr_code_base64, // Imagem em Base64
+                'qrCodeCopyPaste'  => $mpPayment->point_of_interaction->transaction_data->qr_code,        // Chave "Copia e Cola"
+                'ticketUrl'        => $mpPayment->point_of_interaction->transaction_data->ticket_url,
+            ]);
+        } catch (MPApiException $e) {
+
+            $apiResponse = $e->getApiResponse();
+
+            return response()->json([
+                'error'   => 'Erro ao gerar Pix no Mercado Pago.',
+                'details' => $e->getMessage(),
+                'mp_error_data' => $apiResponse ? $apiResponse->getContent() : null,             
+            ], 400);
+        }
+    }
+
+    // public function checkPaymentStatus(int $id)
+    // {
+    //     $userId = Auth::id();
+    //     if (!$userId) {
+    //         return response()->json(['error' => 'Não autorizado'], 401);
+    //     }
+
+    //     $accessToken = env('APP_ENV') === 'production'
+    //         ? env('VITE_APP_MP_PROD_TOKEN')
+    //         : env('VITE_APP_MP_TEST_TOKEN');
+
+    //     MercadoPagoConfig::setAccessToken($accessToken);
+
+    //     $client = new PaymentClient();
+
+    //     try {
+    //         // Busca os dados atualizados do pagamento na API do MP
+    //         $mpPayment = $client->get((int) $id);
+
+    //         // Opcional: Atualiza o status local no seu banco de dados
+    //         $payment = Payment::where('preference_id', (string) $id)->first();
+    //         if ($payment && $payment->status !== $mpPayment->status) {
+    //             $payment->update(['status' => $mpPayment->status]);
+    //         }
+
+    //         return response()->json([
+    //             'status' => $mpPayment->status // Retorna 'pending', 'approved', 'rejected', etc.
+    //         ]);
+    //     } catch (\Exception $e) {
+    //         return response()->json(['error' => 'Erro ao consultar status'], 500);
+    //     }
+    // }
+
+    public function checkPaymentStatus($id)
+    {
+        $userId = Auth::id();
+        if (!$userId) {
+            return response()->json(['error' => 'Não autorizado'], 401);
+        }
+
+        // Busca no SEU banco de dados pelo ID do Mercado Pago (ou pelo ID da tabela)
+        $payment = Payment::where('preference_id', (string) $id)
+            ->where('user_id', $userId)
+            ->first();
+
+        if (!$payment) {
+            return response()->json(['status' => 'pending']);
+        }
+
+        // Retorna o status que O SEU WEBHOOK gravou no banco local!
+        return response()->json([
+            'status' => $payment->status // 'pending', 'approved', etc.
+        ]);
+    }
+
 
 
     /* 
@@ -397,7 +552,6 @@ class CheckoutController extends Controller
             // Certifique-se de que a lógica de cálculo aqui corresponde à lógica no mapeamento da carteira
             // return $p->quantity * $p->unit_price;
             return $p->status === 'approved' ? ($p->quantity * $p->unit_price) : 0;
-
         });
 
         // 2. Calcular o Total de Gastos (Saídas/Usos de Crédito)

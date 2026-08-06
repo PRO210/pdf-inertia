@@ -132,23 +132,10 @@ export default function Index({
   // 📄 TEMPLATE PRINCIPAL
   // ============================
   return (
-    <AuthenticatedLayout
-      auth={auth}
-    // header={
-    //   <h2 className="text-xl font-semibold leading-tight text-gray-800">
-    //     Sua Carteira
-    //   </h2>
-    // }
-    >
+    <AuthenticatedLayout >
+     
       <div className="p-4 min-h-screen">
-
-        {/* MENSAGEM */}
-        {/* {mensagem && (
-          <div className="mb-4 p-2 bg-gray-100 rounded-md border border-gray-300">
-            <strong>{mensagem}</strong>
-          </div>
-        )} */}
-
+  
         {/* BOTÃO ATUALIZAR */}
         <div className="mb-3 flex flex-wrap items-center text-center gap-2 text-nowrap">
 
@@ -308,6 +295,8 @@ export default function Index({
       </div>
 
       <Footer ano={2025} />
+
     </AuthenticatedLayout>
+
   );
 }

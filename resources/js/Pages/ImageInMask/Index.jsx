@@ -10,6 +10,14 @@ import {
 } from 'pdf-lib';
 
 import * as pdfjsLib from 'pdfjs-dist'
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min-iDqQPrd3.js';
+
+
+// pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+//   'pdfjs-dist/build/pdf.worker.min.mjs',
+//   import.meta.url
+// ).toString();
+
 import { aplicarMascaraCanvas } from './Partials/mask';
 import Swal from 'sweetalert2';
 import FullScreenSpinner from '@/Components/FullScreenSpinner';
@@ -17,8 +25,6 @@ import { getOriginalImageDimensions } from './Partials/getOriginalImageDimension
 import { ajustarImagemBic } from './Partials/ajustarImagemBic';
 import { downloadCount } from '@/Services/DownloadsCount';
 import { useDownloadPdfProcessado } from './Partials/useDownloadPdfProcessado';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min.js'
 
 
 const initialPath =
@@ -832,7 +838,7 @@ export default function Index() {
       return;
     }
 
-    const mascaraPath = `${initialPath}imagens/mascaras/${mascaraSelecionada}.png`;
+    const mascaraPath = `${initialPath}/imagens/mascaras/${mascaraSelecionada}.png`;
     const inicio = performance.now();
 
     const mascaradas = await Promise.all(
@@ -1570,7 +1576,6 @@ export default function Index() {
 
 Index.layout = (page) => (
   <AuthenticatedLayout
-    auth={page.props.auth}
     header={
       <h2 className="text-xl text-center font-semibold leading-tight text-gray-800">
         Aplicar Mascaras em Imagens

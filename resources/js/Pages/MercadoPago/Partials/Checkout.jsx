@@ -1,4 +1,4 @@
-export default function Checkout({ onClick, orderData, setOrderData }) {
+export default function Checkout({ onClick, onClickPix, orderData, setOrderData }) {
   const isVisible = true;
   const shoppingCartClass = `shopping-cart dark ${!isVisible ? 'shopping-cart--hidden' : ''}`;
 
@@ -63,30 +63,6 @@ export default function Checkout({ onClick, orderData, setOrderData }) {
 
         <div className="content">
           <div className="row">
-
-            {/* <div className="col-md-12 col-lg-8">
-              <div className="product-details p-4 bg-white rounded-lg border">
-                <h5 className="text-lg font-bold text-gray-800">{orderData.title}</h5>
-                <div className="product-info mt-3">
-                  <p className="text-gray-600">
-                    <b>Preço Unitário: </b> <span className="text-green-600 font-bold">R$ {orderData.price},00</span>
-                  </p>
-                  
-                  <label className="mt-4 block font-bold text-gray-700">
-                    {orderData.type === 'mensalidade' ? 'Quantidade de meses:' : 'Quantidade de pacotes:'}
-                  </label>
-                  <input
-                    onChange={updateQuantity}
-                    type="number"
-                    value={orderData.quantity}
-                    min="1"
-                    max="12"
-                    className="form-control pro-input w-24 border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-            </div> */}
-
             <div className="col-md-12 col-lg-8">
               <div className="product-details p-4 bg-white rounded-lg border shadow-sm">
                 <h5 className="text-lg font-bold text-gray-800">{orderData.title}</h5>
@@ -119,7 +95,7 @@ export default function Checkout({ onClick, orderData, setOrderData }) {
                       <div className="flex-none bg-purple-50 border border-purple-200 text-purple-700 font-bold px-4 py-2 rounded-lg min-w-[80px] text-center">
                         {orderData.quantity} {orderData.type === 'mensalidade' ? 'mês(es)' : 'unid.'}
                       </div>
-                    </div>                   
+                    </div>
                   </div>
                 </div>
               </div>
@@ -131,17 +107,29 @@ export default function Checkout({ onClick, orderData, setOrderData }) {
                   <span className="text-xl font-medium text-gray-700">Total</span>
                   <span className="text-2xl font-black text-blue-700">R$ {orderData.amount},00</span>
                 </div>
-                <button
-                  className="pro-btn-blue w-full py-4 text-white font-bold rounded-xl bg-blue-600 hover:bg-blue-700 transition-colors shadow-lg"
-                  onClick={onClick}
-                >
-                  Confirmar e Continuar
-                </button>
+
+                <div className="summary-item flex justify-between items-center mb-4 gap-6">
+
+                  <button
+                    className="pro-btn-green-no-outline w-full py-4 font-bold rounded-xl  transition duration-150 ease-in-out text-xl"
+                    onClick={onClickPix}
+                  >
+                    Continuar com Pix
+                  </button>
+                  <button
+                    className="pro-btn-blue w-full py-4 text-white font-bold rounded-xl bg-blue-600 hover:bg-blue-700 transition-colors shadow-lg"
+                    onClick={onClick}
+                  >
+                    Outros meio de pagamento
+                  </button>
+                </div>
+
               </div>
             </div>
+
           </div>
         </div>
       </div>
-    </section>
+    </section >
   );
 }

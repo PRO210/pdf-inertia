@@ -6,9 +6,16 @@ import { Head } from '@inertiajs/react'
 import { router } from '@inertiajs/react'
 
 import * as pdfjsLib from 'pdfjs-dist'
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min-iDqQPrd3.js';
+
+// pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+//   'pdfjs-dist/build/pdf.worker.min.mjs',
+//   import.meta.url
+// ).toString();
+
+
 import Footer from '@/Components/Footer'
 import FullScreenSpinner from '@/Components/FullScreenSpinner'
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min.js'
 import imageCompression from 'browser-image-compression';
 import { resolucoesDeReferencia } from './Poster/Partials/resolucoesDeReferencia';
 import axios from 'axios';
@@ -1911,7 +1918,6 @@ export default function PdfEditor() {
                   )}
                 </div>
 
-
                 {erroPdf && (
                   <div className="text-red-600 mt-2 text-center">{erroPdf}</div>
                 )}
@@ -1919,7 +1925,6 @@ export default function PdfEditor() {
               </div>
             </div>
           </div>
-
 
         </div>
       </div>

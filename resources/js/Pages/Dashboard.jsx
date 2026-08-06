@@ -182,9 +182,8 @@ export default function Dashboard() {
  */
 Dashboard.layout = page => (
     <AuthenticatedLayout
-        auth={page.props.auth}
         header={
-            <h2 className="text-xl font-semibold  leading-tight text-gray-800">
+            <h2 className="text-xl font-semibold leading-tight text-gray-800">
                 Bem-vindo ao PDF Digital Fácil!
             </h2>
         }

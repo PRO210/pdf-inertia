@@ -15,6 +15,8 @@ import InputLabel from '@/Components/InputLabel';
 import { useEffect } from 'react';
 import Swal from 'sweetalert2';
 import withReactContent from 'sweetalert2-react-content';
+import { MantineProvider } from '@mantine/core';
+import '@mantine/core/styles.css';
 
 const MySwal = withReactContent(Swal);
 
@@ -281,122 +283,123 @@ export default function GetPayments() {
   };
 
   return (
-    <>
-      <Head title="Pagamentos" />
+    <MantineProvider>
+      <>
+        <Head title="Pagamentos" />
 
-      <div className="min-h-screen">
-        <div className="mx-auto  sm:px-6 lg:px-8">
-          <h2 className="text-xl py-4 text-center font-semibold leading-tight text-gray-800">
-            Lista de Pagamentos pos Usuários
-          </h2>
-          <div className="overflow-hidden bg-white shadow sm:rounded">
-            <div className="p-6 bg-white">
+        <div className="min-h-screen">
+          <div className="mx-auto  sm:px-6 lg:px-8">
+            <h2 className="text-xl py-4 text-center font-semibold leading-tight text-gray-800">
+              Lista de Pagamentos pos Usuários
+            </h2>
+            <div className="overflow-hidden bg-white shadow sm:rounded">
+              <div className="p-6 bg-white">
 
-              {/* Barra de busca */}
-              <div className="flex flex-col sm:flex-row gap-3 mb-4 items-center sm:items-stretch">
-                <input
-                  type="text"
-                  className="border px-3 py-2 rounded w-full sm:w-64"
-                  placeholder="Buscar usuário..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && atualizar()}
-                />
+                {/* Barra de busca */}
+                <div className="flex flex-col sm:flex-row gap-3 mb-4 items-center sm:items-stretch">
+                  <input
+                    type="text"
+                    className="border px-3 py-2 rounded w-full sm:w-64"
+                    placeholder="Buscar usuário..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && atualizar()}
+                  />
 
-                {/* Container para os Botões - Ajuda a empilhá-los ou alinhá-los */}
-                <div className="flex gap-3 w-full sm:w-auto">
-                  {/* Botão Buscar */}
-                  <button onClick={() => atualizar()} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded w-1/2 sm:w-auto"
-                  >
-                    Buscar
-                  </button>
+                  {/* Container para os Botões - Ajuda a empilhá-los ou alinhá-los */}
+                  <div className="flex gap-3 w-full sm:w-auto">
+                    {/* Botão Buscar */}
+                    <button onClick={() => atualizar()} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded w-1/2 sm:w-auto"
+                    >
+                      Buscar
+                    </button>
 
-                  {/* Botão Limpar Filtros */}
-                  <button
-                    onClick={() => {
-                      setSearch("");
-                      setSortBy(null);
-                      setSortDir(null);
-                      setPerPage(5);
-                      router.get(
-                        route("get.payments"),
-                        { perPage: 5 },
-                        { preserveState: false, replace: true }
-                      );
-                    }}
-                    // Removida a classe ml-2 que atrapalharia no modo coluna
-                    className="bg-gray-300 hover:bg-gray-400 text-black px-3 py-2 rounded w-1/2 sm:w-auto"
-                  >
-                    Limpar filtros
-                  </button>
-                </div>
-              </div>
-
-              {/* Tabela */}
-              <MantineReactTable table={table} />
-
-              {/* Paginação Estilo DataTables Responsiva */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4 pb-4">
-
-                {/* Seletor de Itens por Página - Esconde o texto longo no mobile */}
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <span className="hidden sm:inline">Exibir</span>
-                  <select
-                    className="border-gray-300 rounded px-3 py-1 text-sm focus:ring-indigo-500"
-                    value={perPage}
-                    onChange={(e) => {
-                      const v = Number(e.target.value);
-                      setPerPage(v);
-                      atualizar({ perPage: v });
-                    }}
-                  >
-                    {[5, 10, 25, 50, 100].map((n) => (
-                      <option key={n} value={n}>{n}</option>
-                    ))}
-                  </select>
-                  <span>por página</span>
+                    {/* Botão Limpar Filtros */}
+                    <button
+                      onClick={() => {
+                        setSearch("");
+                        setSortBy(null);
+                        setSortDir(null);
+                        setPerPage(5);
+                        router.get(
+                          route("get.payments"),
+                          { perPage: 5 },
+                          { preserveState: false, replace: true }
+                        );
+                      }}
+                      // Removida a classe ml-2 que atrapalharia no modo coluna
+                      className="bg-gray-300 hover:bg-gray-400 text-black px-3 py-2 rounded w-1/2 sm:w-auto"
+                    >
+                      Limpar filtros
+                    </button>
+                  </div>
                 </div>
 
-                {/* Controles de Navegação */}
-                <div className="flex items-center shadow-sm rounded-md overflow-hidden">
-                  {payments.links.map((link, i) => {
-                    // Lógica para mostrar apenas "Anterior", "Próximo" e a Página Ativa no Mobile
-                    const isPrevOrNext = i === 0 || i === payments.links.length - 1;
-                    const isActive = link.active;
+                {/* Tabela */}
+                <MantineReactTable table={table} />
 
-                    return (
-                      <button
-                        key={i}
-                        disabled={!link.url}
-                        onClick={() => link.url && router.visit(link.url, { preserveState: true })}
-                        className={`
+                {/* Paginação Estilo DataTables Responsiva */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4 pb-4">
+
+                  {/* Seletor de Itens por Página - Esconde o texto longo no mobile */}
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <span className="hidden sm:inline">Exibir</span>
+                    <select
+                      className="border-gray-300 rounded px-3 py-1 text-sm focus:ring-indigo-500"
+                      value={perPage}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setPerPage(v);
+                        atualizar({ perPage: v });
+                      }}
+                    >
+                      {[5, 10, 25, 50, 100].map((n) => (
+                        <option key={n} value={n}>{n}</option>
+                      ))}
+                    </select>
+                    <span>por página</span>
+                  </div>
+
+                  {/* Controles de Navegação */}
+                  <div className="flex items-center shadow-sm rounded-md overflow-hidden">
+                    {payments.links.map((link, i) => {
+                      // Lógica para mostrar apenas "Anterior", "Próximo" e a Página Ativa no Mobile
+                      const isPrevOrNext = i === 0 || i === payments.links.length - 1;
+                      const isActive = link.active;
+
+                      return (
+                        <button
+                          key={i}
+                          disabled={!link.url}
+                          onClick={() => link.url && router.visit(link.url, { preserveState: true })}
+                          className={`
                           px-4 py-2 text-sm font-medium border-y border-r first:border-l transition-colors
                           ${isActive ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-gray-700 hover:bg-gray-50"}
                           ${!link.url ? "opacity-50 cursor-not-allowed bg-gray-50 text-gray-400" : ""}
                           ${!isPrevOrNext && !isActive ? "hidden md:inline-block" : "inline-block"} 
                         `}
-                      // No mobile, se for número e não for ativo, usamos a classe 'hidden md:inline-block'
-                      >
-                        <span dangerouslySetInnerHTML={{ __html: link.label }} />
-                      </button>
-                    );
-                  })}
+                        // No mobile, se for número e não for ativo, usamos a classe 'hidden md:inline-block'
+                        >
+                          <span dangerouslySetInnerHTML={{ __html: link.label }} />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <Footer ano={2025} />
-    </>
+        <Footer ano={2025} />
+      </>
+    </MantineProvider>
   );
 }
 
 GetPayments.layout = (page) => (
   <AuthenticatedLayout
-    auth={page.props.auth}
   // header={
   //   <h2 className="text-xl font-semibold leading-tight text-gray-800">
   //     Lista de Usuários

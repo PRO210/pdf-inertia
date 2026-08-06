@@ -27,13 +27,11 @@ export default function MercadoPago() {
  */
 MercadoPago.layout = page => (
     <AuthenticatedLayout
-        auth={page.props.auth}
-        header={
-            <>
-                <h1 className="text-xl font-semibold text-gray-800">Checkout de Pagamento/Créditos!</h1>
-                <h2 className="text-sm font-medium text-gray-500">Checkout de Pagamento/Créditos...</h2>
-            </>
-        }
+        // header={
+        //     <>
+        //         {/* <h1 className="text-xl font-semibold text-gray-800">Checkout de Pagamento/Créditos!</h1> */}
+        //     </>
+        // }
     >
         {page}
         <Footer ano={2025} />

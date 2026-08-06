@@ -121,6 +121,8 @@ Route::post('/colar-imagem', [PdfEditorController::class, 'colarImagem']);
 
 Route::get('/pagamentos', [App\Http\Controllers\CheckoutController::class, 'index'])->name('pdf.pagamentos');
 Route::post('/create_preference', [App\Http\Controllers\CheckoutController::class, 'create'])->name('mp.create_preference');
+Route::post('/create_pix_payment', [App\Http\Controllers\CheckoutController::class, 'createPixPayment'])->name('mp.create_pix_payment');
+Route::get('/check_payment_status/{id}', [App\Http\Controllers\CheckoutController::class, 'checkPaymentStatus']);
 
 // routes/web.php
 Route::get('/pagamento/success', fn() => 'Pagamento aprovado')->name('pagamento.success');

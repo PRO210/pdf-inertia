@@ -16,6 +16,14 @@ import { useEffect } from 'react';
 import Swal from 'sweetalert2';
 import withReactContent from 'sweetalert2-react-content';
 
+import { MantineProvider } from '@mantine/core';
+// 1. Estilos do Mantine Core (Obrigatório)
+import '@mantine/core/styles.css';
+// 2. Estilos da Mantine React Table (Obrigatório na v2!)
+import 'mantine-react-table/styles.css';
+// 3. (Opcional) Se você usar filtros de data / Datespicker:
+// import '@mantine/dates/styles.css';
+
 const MySwal = withReactContent(Swal);
 
 export default function Index() {
@@ -234,143 +242,144 @@ export default function Index() {
   };
 
   return (
-    <>
-      <Head title="Usuários" />
+    <MantineProvider>
+      <>
+        <Head title="Usuários" />
 
-      {/* --- MODAL DE PAGAMENTO --- */}
-      <Modal show={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        <form onSubmit={submitPayment} className="p-6">
-          <h2 className="text-lg font-bold text-gray-800 mb-4">Novo Pagamento Manual</h2>
+        {/* --- MODAL DE PAGAMENTO --- */}
+        <Modal show={isModalOpen} onClose={() => setIsModalOpen(false)}>
+          <form onSubmit={submitPayment} className="p-6">
+            <h2 className="text-lg font-bold text-gray-800 mb-4">Novo Pagamento Manual</h2>
 
-          <div className="space-y-4">
-            {/* Selecionar o Usuário */}
-            <div>
-              <InputLabel value="Usuário" />
-              <select
-                className="w-full border-gray-300 rounded-md shadow-sm"
-                value={data.user_id}
-                onChange={e => setData('user_id', e.target.value)}
-                required
-              >
-                <option value="">Selecione um usuário...</option>
-                {users.data.map(u => (
-                  <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
-                ))}
-              </select>
-              {errors.user_id && <p className="text-red-500 text-xs mt-1">{errors.user_id}</p>}
-            </div>
-
-            {/* Selecionar o Type */}
-            <div>
-              <InputLabel value="Tipo" />
-              <select
-                className="w-full border-gray-300 rounded-md shadow-sm"
-                value={data.type}
-                onChange={e => setData('type', e.target.value)}
-                required
-              >
-                <option value="mensalidade" selected>Mensalidade</option>
-                <option value="extra">Créditos em IA</option>
-              </select>
-              {errors.type && <p className="text-red-500 text-xs mt-1">{errors.type}</p>}
-            </div>
-
-            {/* Quantidade de Meses */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-4">
+              {/* Selecionar o Usuário */}
               <div>
-                <InputLabel value="Qtd. Meses (Expiração)" />
-                <TextInput
-                  type="number"
-                  min="1"
-                  className="w-full"
-                  value={data.quantity}
-                  onChange={e => setData('quantity', e.target.value)}
+                <InputLabel value="Usuário" />
+                <select
+                  className="w-full border-gray-300 rounded-md shadow-sm"
+                  value={data.user_id}
+                  onChange={e => setData('user_id', e.target.value)}
                   required
-                />
+                >
+                  <option value="">Selecione um usuário...</option>
+                  {users.data.map(u => (
+                    <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                  ))}
+                </select>
+                {errors.user_id && <p className="text-red-500 text-xs mt-1">{errors.user_id}</p>}
               </div>
+
+              {/* Selecionar o Type */}
               <div>
-                <InputLabel value="Preço Unitário" />
-                <TextInput
-                  disabled
-                  className="w-full bg-gray-50 text-gray-500"
-                  value={`R$ ${data.unit_price},00`}
-                />
+                <InputLabel value="Tipo" />
+                <select
+                  className="w-full border-gray-300 rounded-md shadow-sm"
+                  value={data.type}
+                  onChange={e => setData('type', e.target.value)}
+                  required
+                >
+                  <option value="mensalidade" selected>Mensalidade</option>
+                  <option value="extra">Créditos em IA</option>
+                </select>
+                {errors.type && <p className="text-red-500 text-xs mt-1">{errors.type}</p>}
               </div>
-            </div>
 
-            {/* Resumo visual */}
-            <div className="bg-blue-50 p-3 rounded-lg border border-blue-100">
-              <p className="text-sm text-blue-800">
-                <strong>Resumo:</strong> {data.quantity} mês(es) de acesso. <br />
-                <strong>Total:</strong> R$ {data.quantity * data.unit_price},00
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-6 flex justify-end gap-3">
-            <SecondaryButton onClick={() => setIsModalOpen(false)}>Cancelar</SecondaryButton>
-            <PrimaryButton disabled={processing}>Confirmar e Ativar</PrimaryButton>
-          </div>
-        </form>
-      </Modal>
-
-      <div className="min-h-screen">
-        <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-          <h2 className="text-xl py-4 text-center font-semibold leading-tight text-gray-800">
-            Lista de Usuários
-          </h2>
-          <div className="overflow-hidden bg-white shadow sm:rounded">
-            <div className="p-6 bg-white">
-
-              {/* Barra de busca */}
-
-              <div className="flex flex-col sm:flex-row gap-3 mb-4 items-center sm:items-stretch">
-                {/* Campo de Busca */}
-                <input
-                  type="text"
-                  className="border px-3 py-2 rounded w-full sm:w-64"
-                  placeholder="Buscar usuário..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && atualizar()}
-                />
-
-                {/* Container para os Botões - Ajuda a empilhá-los ou alinhá-los */}
-                <div className="flex gap-3 w-full sm:w-auto">
-                  {/* Botão Buscar */}
-                  <button
-                    onClick={() => atualizar()}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded w-1/2 sm:w-auto"
-                  >
-                    Buscar
-                  </button>
-
-                  {/* Botão Limpar Filtros */}
-                  <button
-                    onClick={() => {
-                      setSearch("");
-                      setSortBy(null);
-                      setSortDir(null);
-                      setPerPage(5);
-                      router.get(
-                        route("users.index"),
-                        { perPage: 5 },
-                        { preserveState: false, replace: true }
-                      );
-                    }}
-                    // Removida a classe ml-2 que atrapalharia no modo coluna
-                    className="bg-gray-300 hover:bg-gray-400 text-black px-3 py-2 rounded w-1/2 sm:w-auto"
-                  >
-                    Limpar filtros
-                  </button>
+              {/* Quantidade de Meses */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <InputLabel value="Qtd. Meses (Expiração)" />
+                  <TextInput
+                    type="number"
+                    min="1"
+                    className="w-full"
+                    value={data.quantity}
+                    onChange={e => setData('quantity', e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <InputLabel value="Preço Unitário" />
+                  <TextInput
+                    disabled
+                    className="w-full bg-gray-50 text-gray-500"
+                    value={`R$ ${data.unit_price},00`}
+                  />
                 </div>
               </div>
 
-              {/* Tabela */}
-              <MantineReactTable table={table} />
+              {/* Resumo visual */}
+              <div className="bg-blue-50 p-3 rounded-lg border border-blue-100">
+                <p className="text-sm text-blue-800">
+                  <strong>Resumo:</strong> {data.quantity} mês(es) de acesso. <br />
+                  <strong>Total:</strong> R$ {data.quantity * data.unit_price},00
+                </p>
+              </div>
+            </div>
 
-              {/* Paginação Laravel */}
-              {/* <div className="flex justify-between mt-4">
+            <div className="mt-6 flex justify-end gap-3">
+              <SecondaryButton onClick={() => setIsModalOpen(false)}>Cancelar</SecondaryButton>
+              <PrimaryButton disabled={processing}>Confirmar e Ativar</PrimaryButton>
+            </div>
+          </form>
+        </Modal>
+
+        <div className="min-h-screen">
+          <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
+            <h2 className="text-xl py-4 text-center font-semibold leading-tight text-gray-800">
+              Lista de Usuários
+            </h2>
+            <div className="overflow-hidden bg-white shadow sm:rounded">
+              <div className="p-6 bg-white">
+
+                {/* Barra de busca */}
+
+                <div className="flex flex-col sm:flex-row gap-3 mb-4 items-center sm:items-stretch">
+                  {/* Campo de Busca */}
+                  <input
+                    type="text"
+                    className="border px-3 py-2 rounded w-full sm:w-64"
+                    placeholder="Buscar usuário..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && atualizar()}
+                  />
+
+                  {/* Container para os Botões - Ajuda a empilhá-los ou alinhá-los */}
+                  <div className="flex gap-3 w-full sm:w-auto">
+                    {/* Botão Buscar */}
+                    <button
+                      onClick={() => atualizar()}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded w-1/2 sm:w-auto"
+                    >
+                      Buscar
+                    </button>
+
+                    {/* Botão Limpar Filtros */}
+                    <button
+                      onClick={() => {
+                        setSearch("");
+                        setSortBy(null);
+                        setSortDir(null);
+                        setPerPage(5);
+                        router.get(
+                          route("users.index"),
+                          { perPage: 5 },
+                          { preserveState: false, replace: true }
+                        );
+                      }}
+                      // Removida a classe ml-2 que atrapalharia no modo coluna
+                      className="bg-gray-300 hover:bg-gray-400 text-black px-3 py-2 rounded w-1/2 sm:w-auto"
+                    >
+                      Limpar filtros
+                    </button>
+                  </div>
+                </div>
+
+                {/* Tabela */}
+                <MantineReactTable table={table} />
+
+                {/* Paginação Laravel */}
+                {/* <div className="flex justify-between mt-4">
                 <select
                   className="border px-4 py-1 rounded min-w-40 "
                   value={perPage}
@@ -404,78 +413,78 @@ export default function Index() {
                   ))}
                 </div>
               </div> */}
-              {/* Paginação Estilo DataTables Responsiva */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pb-2">
+                {/* Paginação Estilo DataTables Responsiva */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pb-2">
 
-                {/* Seletor de Itens por Página */}
-                <div className="flex items-center gap-2 text-sm text-gray-600 order-2 sm:order-1">
-                  <span className="hidden sm:inline">Exibir</span>
-                  <select
-                    className="border-gray-300 rounded-md px-3 py-1.5 text-sm focus:border-indigo-500 focus:ring-indigo-500 shadow-sm"
-                    value={perPage}
-                    onChange={(e) => {
-                      const v = Number(e.target.value);
-                      setPerPage(v);
-                      atualizar({ perPage: v });
-                    }}
-                  >
-                    {[5, 10, 25, 50, 100].map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                  <span>registros por página</span>
-                </div>
+                  {/* Seletor de Itens por Página */}
+                  <div className="flex items-center gap-2 text-sm text-gray-600 order-2 sm:order-1">
+                    <span className="hidden sm:inline">Exibir</span>
+                    <select
+                      className="border-gray-300 rounded-md px-3 py-1.5 text-sm focus:border-indigo-500 focus:ring-indigo-500 shadow-sm"
+                      value={perPage}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setPerPage(v);
+                        atualizar({ perPage: v });
+                      }}
+                    >
+                      {[5, 10, 25, 50, 100].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                    <span>registros por página</span>
+                  </div>
 
-                {/* Controles de Navegação (Links do Laravel) */}
-                <div className="inline-flex shadow-sm rounded-md order-1 sm:order-2 overflow-hidden border border-gray-300">
-                  {users.links.map((link, i) => {
-                    // Lógica Responsiva:
-                    // Exibimos sempre o primeiro (Anterior), o último (Próximo) e a página Ativa.
-                    // Os outros números só aparecem em telas médias (md) para cima.
-                    const isFirst = i === 0;
-                    const isLast = i === users.links.length - 1;
-                    const isActive = link.active;
+                  {/* Controles de Navegação (Links do Laravel) */}
+                  <div className="inline-flex shadow-sm rounded-md order-1 sm:order-2 overflow-hidden border border-gray-300">
+                    {users.links.map((link, i) => {
+                      // Lógica Responsiva:
+                      // Exibimos sempre o primeiro (Anterior), o último (Próximo) e a página Ativa.
+                      // Os outros números só aparecem em telas médias (md) para cima.
+                      const isFirst = i === 0;
+                      const isLast = i === users.links.length - 1;
+                      const isActive = link.active;
 
-                    return (
-                      <button
-                        key={i}
-                        disabled={!link.url}
-                        onClick={() => link.url && router.visit(link.url, { preserveState: true })}
-                        className={`
+                      return (
+                        <button
+                          key={i}
+                          disabled={!link.url}
+                          onClick={() => link.url && router.visit(link.url, { preserveState: true })}
+                          className={`
                           relative inline-flex items-center px-4 py-2 text-sm font-medium transition-colors
                           border-r last:border-r-0 border-gray-300
                           ${isActive
-                                          ? "z-10 bg-indigo-600 text-white border-indigo-600"
-                                          : "bg-white text-gray-700 hover:bg-gray-50"
-                                        }
+                              ? "z-10 bg-indigo-600 text-white border-indigo-600"
+                              : "bg-white text-gray-700 hover:bg-gray-50"
+                            }
                           ${!link.url ? "bg-gray-50 text-gray-400 cursor-not-allowed" : "cursor-pointer"}
                           ${(!isFirst && !isLast && !isActive) ? "hidden md:inline-flex" : "inline-flex"}
                         `}
-                      >
-                        <span dangerouslySetInnerHTML={{ __html: link.label }} />
-                      </button>
-                    );
-                  })}
+                        >
+                          <span dangerouslySetInnerHTML={{ __html: link.label }} />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+
+
               </div>
-
-
-
             </div>
           </div>
         </div>
-      </div>
 
-      <Footer ano={2025} />
-    </>
+        <Footer ano={2025} />
+      </>
+    </MantineProvider>
   );
 }
 
 Index.layout = (page) => (
   <AuthenticatedLayout
-    auth={page.props.auth}
   // header={
   //   <h2 className="text-xl font-semibold leading-tight text-gray-800">
   //     Lista de Usuários

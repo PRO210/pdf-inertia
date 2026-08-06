@@ -24,7 +24,8 @@ import { obterFontesPdf } from '@/Services/PdfFonteNomeService'
 
 fabric.FabricObject.customProperties.push('originalBounds');
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min.js'
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min-iDqQPrd3.js';
+
 
 
 export default function EditorPdf() {
@@ -1930,10 +1931,13 @@ export default function EditorPdf() {
  * Repare que passamos o header (que era usado anteriormente) para o AuthenticatedLayout.
  */
 EditorPdf.layout = page => (
-  <AuthenticatedLayout
-    auth={page.props.auth}
-
-  >
-    {page}
-  </AuthenticatedLayout>
+    <AuthenticatedLayout
+        // header={
+        //     <h2 className="text-xl font-semibold leading-tight text-gray-800">
+        //         Bem-vindo ao PDF Digital Fácil!
+        //     </h2>
+        // }
+    >
+        {page}
+    </AuthenticatedLayout>
 );

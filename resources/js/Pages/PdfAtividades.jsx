@@ -5,7 +5,6 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout'
 import { Head } from '@inertiajs/react'
 import { router } from '@inertiajs/react'
 import axios from 'axios'
-import * as pdfjsLib from 'pdfjs-dist'
 import Footer from '@/Components/Footer'
 import FullScreenSpinner from '@/Components/FullScreenSpinner'
 import PdfPreview from './Atividades/Partials/PdfPreview'
@@ -22,7 +21,15 @@ import ResumoAtividade from '@/Components/PdfEditor/ResumoAtividade'
 import PdfActions from '@/Components/PdfEditor/PdfActions'
 import PdfHistory from '@/Components/PdfEditor/PdfHistory'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min.js'
+import * as pdfjsLib from 'pdfjs-dist'
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min-iDqQPrd3.js';
+
+
+// // Carrega o worker exatamente na mesma versão instalada no node_modules
+// pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+//   'pdfjs-dist/build/pdf.worker.min.mjs',
+//   import.meta.url
+// ).toString();
 
 
 export default function PdfEditor() {
@@ -658,7 +665,7 @@ export default function PdfEditor() {
                 repeatMode={repeatMode}
                 cabecalhoBorder={cabecalhoBorder}
                 paginaAtual
-                limiteAtingido={limiteAtingido}             
+                limiteAtingido={limiteAtingido}
                 cabecalhoTipo={cabecalhoTipo}
                 cabecalhoImagem={cabecalhoImagem}
               />
@@ -728,15 +735,5 @@ export default function PdfEditor() {
  * Aqui definimos o layout para o Inertia — o layout NÃO será desmontado entre navegações.
  * Repare que passamos o header (que era usado anteriormente) para o AuthenticatedLayout.
  */
-PdfEditor.layout = page => (
-  <AuthenticatedLayout
-    auth={page.props.auth}
-  // header={
-  //   <h2 className="text-xl font-semibold leading-tight text-gray-800">
-  //     Bem-vindo ao PDF Digital Fácil!
-  //   </h2>
-  // }
-  >
-    {page}
-  </AuthenticatedLayout>
-);
+PdfEditor.layout = page => <AuthenticatedLayout>{page}</AuthenticatedLayout>;
+
