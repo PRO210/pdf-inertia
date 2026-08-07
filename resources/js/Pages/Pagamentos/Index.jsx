@@ -128,6 +128,7 @@ export default function Index({
     return <FullScreenSpinner size={60} borderWidth={6} />;
   }
 
+  
   // ============================
   // 📄 TEMPLATE PRINCIPAL
   // ============================

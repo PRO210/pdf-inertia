@@ -227,7 +227,7 @@ class CheckoutController extends Controller
             return response()->json([
                 'error'   => 'Erro ao gerar Pix no Mercado Pago.',
                 'details' => $e->getMessage(),
-                'mp_error_data' => $apiResponse ? $apiResponse->getContent() : null,             
+                'mp_error_data' => $apiResponse ? $apiResponse->getContent() : null,
             ], 400);
         }
     }
@@ -473,6 +473,116 @@ class CheckoutController extends Controller
      * Sincroniza um pagamento específico (opcional) e sempre retorna a lista completa.
      * GET /pagamentos/sincronizar/{preferenceId?}
      */
+    // public function sincronizar(Request $request, $preferenceId = null)
+    // {
+    //     $updated = false;
+    //     $updatedPaymentId = null;
+    //     $messages = [];
+    //     $user = $request->user();
+
+    //     if ($preferenceId) {
+    //         // Tenta encontrar o pagamento local
+    //         $payment = Payment::where('preference_id', $preferenceId)->first();
+
+    //         if ($payment) {
+    //             // Exemplo: atualizar status recebido via query string (opcional)
+    //             // Você pode também chamar a API do Mercado Pago aqui para confirmar status verdadeiro.
+    //             if ($request->has('status')) {
+    //                 $payment->status = $request->input('status');
+    //             } else {
+    //                 // Se quiser, consulte a API do Mercado Pago aqui e atualize $payment->status conforme retorno.
+    //                 // Ex: $mpStatus = $this->consultaMercadoPago($preferenceId);
+    //                 // $payment->status = $mpStatus ?? $payment->status;
+    //             }
+
+    //             $payment->save();
+    //             $updated = true;
+    //             $updatedPaymentId = $payment->id;
+    //             $messages[] = "Pagamento com preference_id {$preferenceId} atualizado.";
+    //         } else {
+    //             $messages[] = "Pagamento com preference_id {$preferenceId} não encontrado localmente.";
+    //             // Opcional: criar registro local a partir dos dados do request
+    //             // Payment::create([...]);
+    //         }
+    //     } else {
+    //         $messages[] = "Nenhum preference_id informado — retornando apenas a lista.";
+    //     }
+
+    //     // Retorna apenas os pagamentos do usuário logado
+    //     $payments = Payment::where('user_id', $user->id)
+    //         ->orderBy('created_at', 'desc')
+    //         ->get();
+
+    //     // Saídas (Gastos de créditos)
+    //     $creditUsages = CreditUsage::where('user_id', $user->id)
+    //         ->orderBy('created_at', 'desc')
+    //         ->get();
+
+    //     $wallet = collect();
+
+    //     $wallet = $wallet->merge(
+    //         $payments->map(fn($p) => [
+    //             'id' => $p->id,
+    //             'preference_id' => $p->preference_id,
+    //             'type' => 'entrada',
+    //             'updated' => $updated,
+    //             'updated_payment_id' => $updatedPaymentId,
+    //             'messages' => $messages,
+    //             'amount' => $p->quantity * $p->unit_price,
+    //             'description' => $p->description,
+    //             'created_at' => $p->created_at,
+    //             'status' => $p->status,
+    //         ])
+    //     );
+
+    //     $wallet = $wallet->merge(
+    //         $creditUsages->map(fn($u) => [
+    //             'id' => $u->id,
+    //             'type' => 'saida',
+    //             'amount' => $u->cost,
+    //             'description' => $u->description,
+    //             'created_at' => $u->created_at,
+    //         ])
+    //     );
+
+    //     $wallet = $wallet->sortByDesc('created_at')->values();
+
+    //     // 1. Calcular o Total de Entradas (Pagamentos)
+    //     $totalEntradas = $payments->sum(function ($p) {
+    //         // Certifique-se de que a lógica de cálculo aqui corresponde à lógica no mapeamento da carteira
+    //         // return $p->quantity * $p->unit_price;
+    //         return $p->status === 'approved' ? ($p->quantity * $p->unit_price) : 0;
+    //     });
+
+    //     // 2. Calcular o Total de Gastos (Saídas/Usos de Crédito)
+    //     $totalGastos = $creditUsages->sum('cost');
+
+    //     // 3. Calcular o Saldo Restante
+    //     $saldoRestante = $totalEntradas - $totalGastos;
+
+    //     // transforma a collection em paginação
+    //     $page = (int) ($request->get('page') ?: 1);
+    //     $perPage = 5;
+
+    //     $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+    //         $wallet->slice(($page - 1) * $perPage, $perPage)->values(),
+    //         $wallet->count(),
+    //         $perPage,
+    //         $page,
+    //         ['path' => request()->url()]
+    //     );
+
+    //     return response()->json([
+    //         'updated' => $updated,
+    //         'messages' => $messages,
+    //         'wallet' => $paginator->toArray(),
+    //         'resumo_carteira' => [
+    //             'total_entradas' => $totalEntradas,
+    //             'total_gastos' => $totalGastos,
+    //             'saldo_restante' => $saldoRestante,
+    //         ]
+    //     ]);
+    // }
     public function sincronizar(Request $request, $preferenceId = null)
     {
         $updated = false;
@@ -481,18 +591,11 @@ class CheckoutController extends Controller
         $user = $request->user();
 
         if ($preferenceId) {
-            // Tenta encontrar o pagamento local
             $payment = Payment::where('preference_id', $preferenceId)->first();
 
             if ($payment) {
-                // Exemplo: atualizar status recebido via query string (opcional)
-                // Você pode também chamar a API do Mercado Pago aqui para confirmar status verdadeiro.
                 if ($request->has('status')) {
                     $payment->status = $request->input('status');
-                } else {
-                    // Se quiser, consulte a API do Mercado Pago aqui e atualize $payment->status conforme retorno.
-                    // Ex: $mpStatus = $this->consultaMercadoPago($preferenceId);
-                    // $payment->status = $mpStatus ?? $payment->status;
                 }
 
                 $payment->save();
@@ -501,8 +604,6 @@ class CheckoutController extends Controller
                 $messages[] = "Pagamento com preference_id {$preferenceId} atualizado.";
             } else {
                 $messages[] = "Pagamento com preference_id {$preferenceId} não encontrado localmente.";
-                // Opcional: criar registro local a partir dos dados do request
-                // Payment::create([...]);
             }
         } else {
             $messages[] = "Nenhum preference_id informado — retornando apenas a lista.";
@@ -520,6 +621,7 @@ class CheckoutController extends Controller
 
         $wallet = collect();
 
+        // 1. Mapeia as ENTRADAS
         $wallet = $wallet->merge(
             $payments->map(fn($p) => [
                 'id' => $p->id,
@@ -535,6 +637,7 @@ class CheckoutController extends Controller
             ])
         );
 
+        // 2. Mapeia os GASTOS COMUNS (CreditUsage)
         $wallet = $wallet->merge(
             $creditUsages->map(fn($u) => [
                 'id' => $u->id,
@@ -542,25 +645,53 @@ class CheckoutController extends Controller
                 'amount' => $u->cost,
                 'description' => $u->description,
                 'created_at' => $u->created_at,
+                'status' => 'approved', // Considerando que todos os usos de crédito são aprovados
+            ])
+        );
+
+        // 3. Mapeia MENSALIDADES VIGENTES/PASSADAS como SAÍDAS
+        // Consideramos mensalidades aprovadas cuja data já chegou/passou (mês atual ou anterior)
+        $mensalidadesGastos = $payments->filter(function ($p) {
+            $isMensalidade = $p->type === 'mensalidade'; // Assumindo coluna/atributo 'type' no Payment
+            $isAprovado = $p->status === 'approved';
+
+            // Checa se a data da mensalidade NÃO é de um mês futuro
+            // Ex: se criada no mês atual ou passado, já conta como gasto
+            $naoEhFuturo = $p->created_at->startOfMonth()->lte(now()->startOfMonth());
+
+            return $isMensalidade && $isAprovado && $naoEhFuturo;
+        });
+
+        $wallet = $wallet->merge(
+            $mensalidadesGastos->map(fn($m) => [
+                'id' => 'sub_' . $m->id,
+                'type' => 'saida',
+                'amount' => $m->quantity * $m->unit_price,
+                'description' => "Cobrança de Mensalidade: " . $m->description,
+                'status' => 'approved',
+                'created_at' => $m->created_at,
             ])
         );
 
         $wallet = $wallet->sortByDesc('created_at')->values();
 
-        // 1. Calcular o Total de Entradas (Pagamentos)
+        // --- CÁLCULOS DO RESUMO ---
+
+        // 1. Total Entradas (Apenas aprovados)
         $totalEntradas = $payments->sum(function ($p) {
-            // Certifique-se de que a lógica de cálculo aqui corresponde à lógica no mapeamento da carteira
-            // return $p->quantity * $p->unit_price;
             return $p->status === 'approved' ? ($p->quantity * $p->unit_price) : 0;
         });
 
-        // 2. Calcular o Total de Gastos (Saídas/Usos de Crédito)
-        $totalGastos = $creditUsages->sum('cost');
+        // 2. Total Gastos (Créditos avulsos + Mensalidades dos meses vigentes/passados)
+        $gastosCredito = $creditUsages->sum('cost');
+        $gastosMensalidades = $mensalidadesGastos->sum(fn($m) => $m->quantity * $m->unit_price);
 
-        // 3. Calcular o Saldo Restante
+        $totalGastos = $gastosCredito + $gastosMensalidades;
+
+        // 3. Saldo Restante
         $saldoRestante = $totalEntradas - $totalGastos;
 
-        // transforma a collection em paginação
+        // Paginação
         $page = (int) ($request->get('page') ?: 1);
         $perPage = 5;
 
