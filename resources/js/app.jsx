@@ -6,7 +6,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel-PDF-Editor';
+const appName = import.meta.env.VITE_APP_NAME || 'Pro-PDF-Editor';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,   

@@ -6,6 +6,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\PdfEditorController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TextoToImageController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserDownloadsController;
 use Illuminate\Foundation\Application;
@@ -190,6 +191,15 @@ Route::get('/dashboard/image-in-mask', function () {
 
 Route::post('/dashboard/image-in-mask', [ImageController::class, 'imageInMask'])
     ->name('image.in.mask');
+
+
+Route::get('/dashboard/texto-to-image', [TextoToImageController::class, 'index'])
+    ->middleware(['auth'])->name('texto.to.image');
+    
+Route::post('/imagens/flux3-gerar-card', [TextoToImageController::class, 'gerar']);
+Route::post('/imagens/flux3-editar-foto', [TextoToImageController::class, 'editar']);
+Route::post('/imagens/flux3-combinar-refs', [TextoToImageController::class, 'combinar']);
+Route::get('/imagens/replicate/{id}', [TextoToImageController::class, 'status']);
 
 
 Route::post('/user-downloads', [UserDownloadsController::class, 'store'])

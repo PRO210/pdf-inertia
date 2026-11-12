@@ -3,7 +3,7 @@ import { downloadCount } from '@/Pages/TratamentoImagens/Partials/downloadCount'
 
 /**
  * Inicia o download de uma imagem tratada e contabiliza a métrica de uso no banco.
- * * @param {string} type - Tipo da operação (ex: MODELS.REMOVE_BG)
+ * @param {string} type - Tipo da operação (ex: MODELS.REMOVE_BG)
  * @param {string} resultUrl - A URL ou Base64 da imagem gerada
  * @param {object} MODELS - O objeto de mapeamento de modelos para comparação
  */
@@ -26,6 +26,23 @@ export const executarDownloadComLog = async (type, resultUrl, MODELS) => {
     [MODELS.NAFNet]: {
       extensao: 'webp',
       logName: 'codeformer' // Nome que você já estava usando para registrar o NAFNet no banco
+    },
+    // FLUX 3 - Geração de imagem a partir de texto.
+    [MODELS.FLUX3_GERAR]: {
+      extensao: 'webp',
+      logName: 'flux3-gerar-card'
+    },
+
+    // FLUX 3 - Edição de uma imagem enviada.
+    [MODELS.FLUX3_EDITAR]: {
+      extensao: 'webp',
+      logName: 'flux3-editar-foto'
+    },
+
+    // FLUX 3 - Combinação de imagens de referência.
+    [MODELS.FLUX3_COMBINAR]: {
+      extensao: 'webp',
+      logName: 'flux3-combinar-refs'
     }
   };
 
