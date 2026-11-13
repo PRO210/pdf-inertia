@@ -235,7 +235,7 @@ export const gerarPDFService = async (
 
     const CM_TO_POINTS = 28.3465;
     const margin = 0.5 * CM_TO_POINTS;
-    const gap = 5;
+    const gap = 1;
 
     let pageWidth;
     let pageHeight;

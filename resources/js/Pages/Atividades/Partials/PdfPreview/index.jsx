@@ -48,7 +48,7 @@ export default function PdfPreview({
 
     const thumbs = [];
 
-    const MAX_PAGES = 25; // 🔥 controle de performance
+    const MAX_PAGES = 100; // 🔥 controle de performance
     const total = Math.min(pdf.numPages, MAX_PAGES);
 
     for (let i = 1; i <= total; i++) {
@@ -277,15 +277,8 @@ export default function PdfPreview({
       {/* Slots do grid */}
       {Array.from({ length: totalSlots }).map((_, i) => {
         const imgObj = imagens[i] ?? null;
-        const imgSrc =
-          typeof imgObj === 'string'
-            ? imgObj
-            : imgObj?.src ?? null;
-
-        const imgKey =
-          imgObj?.uid ??
-          imgSrc ??
-          i;
+        const imgSrc = typeof imgObj === 'string' ? imgObj : imgObj?.src ?? null;
+        const imgKey = imgObj?.uid ?? imgSrc ?? i;
 
         /*
          * Página real (começa em 1)
@@ -353,15 +346,7 @@ export default function PdfPreview({
               >
 
                 {layoutBanner && (
-                  <img
-                    src={cabecalhoImagem}
-                    alt=""
-                    className="
-                w-full
-                max-h-20
-                object-cover
-              "
-                  />
+                  <img src={cabecalhoImagem} alt="" className="w-full max-h-20 object-cover" />
                 )}
 
                 {!layoutBanner &&
@@ -379,15 +364,7 @@ export default function PdfPreview({
                         }
                 `}
                     >
-                      <img
-                        src={cabecalhoImagem}
-                        alt=""
-                        className="
-                    max-h-12
-                    w-full
-                    object-contain
-                  "
-                      />
+                      <img src={cabecalhoImagem} alt="" className="max-h-12 w-full object-contain" />
                     </div>
                   )}
 
@@ -427,13 +404,18 @@ export default function PdfPreview({
             )}
 
             {/* IMAGEM */}
-            <div className="flex-1 relative overflow-hidden">
-              {imgSrc && !loadingThumbnails[i] ? (
+            <div className="flex-1 relative overflow-hidden flex flex-col items-center justify-center">
+              {loadingThumbnails[i] ? (
+
+                /* SPINNER DE CARREGAMENTO */
+                <div className="flex flex-col items-center justify-center gap-2 p-4">
+                  <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-sm text-gray-600 font-medium">Carregando PDF...</span>
+                </div>
+
+              ) : imgSrc ? (
                 <>
-                  <img
-                    key={imgKey}
-                    src={imgSrc}
-                    alt={`Imagem ${pageNumber}`}
+                  <img key={imgKey} src={imgSrc} alt={`Imagem ${pageNumber}`}
                     className={
                       aspecto
                         ? 'w-full h-full object-contain'
@@ -454,10 +436,7 @@ export default function PdfPreview({
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 px-2 h-full">
                   <p className="text-sm sm:text-base md:text-lg lg:text-xl text-center">Envie Imagem ou PDF :)</p>
-                  <input
-                    type="file"
-                    accept="image/*,application/pdf"
-                    onChange={(e) => handleFileChange(e, i)}
+                  <input type="file" accept="image/*,application/pdf" onChange={(e) => handleFileChange(e, i)}
                     className="pro-btn-blue file:mr-2 file:py-2 file:px-2 
                 file:rounded-md file:border-0 file:text-sm sm:text-base md:text-lg lg:text-xl 
                 file:font-semibold file:bg-blue-50 
@@ -474,9 +453,7 @@ export default function PdfPreview({
 
       {/* 1. Criar linhas verticais (entre colunas) */}
       {Array.from({ length: ampliacao.colunas - 1 }).map((_, col) => (
-        <div
-          key={`v-${col}`}
-          className="absolute top-0 bottom-0 pointer-events-none"
+        <div key={`v-${col}`} className="absolute top-0 bottom-0 pointer-events-none"
           style={{
             left: `${((col + 1) / ampliacao.colunas) * 100}%`,
             width: espessuraBorda,

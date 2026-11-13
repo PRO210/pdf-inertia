@@ -78,7 +78,6 @@ export default function PdfEditor() {
   };
 
 
-
   const resetarConfiguracoes = () => {
     setPdfUrl(null)
     setPdfDownloadUrl(null)
@@ -99,7 +98,6 @@ export default function PdfEditor() {
     setArquivoOriginal(null)
 
   }
-
 
   const enviarParaCorteBackend = async () => {
     try {
@@ -127,7 +125,6 @@ export default function PdfEditor() {
       return null
     }
   }
-
 
   const enviarParaCorteFrontend = async () => {
     try {
@@ -929,7 +926,6 @@ export default function PdfEditor() {
   }, [pdfUrl, paginaAtual]); // Depende de pdfUrl e paginaAtual
 
 
-
   useEffect(() => {
     if (!pdfUrl) return
     setErroPdf(null)
@@ -1395,7 +1391,8 @@ export default function PdfEditor() {
 
   return (
     <AuthenticatedLayout>
-      <Head title="Editor" />
+
+      <Head title="Editor de Banner" />
 
       <div className="container mx-auto px-4">
         <div className="flex flex-col lg:flex-row items-start gap-4 min-h-screen">
@@ -1410,10 +1407,7 @@ export default function PdfEditor() {
               <div className='w-full'>
                 <div className='flex flex-col md:flex-row justify-center items-center'>
                   <label className="block mb-1 pro-label text-center text-xl">Imagem/Pdf:</label>
-                  <input
-                    type="file"
-                    accept="image/*, application/pdf"
-                    onChange={handleFileChange}
+                  <input type="file" accept="image/*, application/pdf" onChange={handleFileChange}
                     ref={inputFileRef}
                     className="
                           pro-btn-blue file:mr-4  file:rounded-full file:border-0
@@ -1930,8 +1924,6 @@ export default function PdfEditor() {
       </div>
 
       <Footer ano={2025} />
-
-
     </AuthenticatedLayout>
   )
 }

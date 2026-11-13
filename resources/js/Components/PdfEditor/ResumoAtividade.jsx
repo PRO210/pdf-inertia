@@ -18,13 +18,10 @@ export default function ResumoAtividade({
       <div className="p-3 mb-3 border rounded text-center bg-gray-50 sm:text-lg">
 
         <p>
-
           {resumoTamanho.imagemCompleta ? (
             <>
               ✨
-              <b>
-                Imagem + Bordas + Cabeçalho:
-              </b>
+              <b>Imagem + Bordas + Cabeçalho:</b>
 
               {" "}
               {resumoTamanho.imagemCompleta.largura}
@@ -36,9 +33,7 @@ export default function ResumoAtividade({
 
             <>
               ➕
-              <b>
-                Imagem + Cabeçalho:
-              </b>
+              <b>Imagem + Cabeçalho:</b>
 
               {" "}
               {resumoTamanho.imagemCabecalho.largura}
@@ -50,9 +45,7 @@ export default function ResumoAtividade({
 
             <>
               ➕
-              <b>
-                Imagem + Bordas:
-              </b>
+              <b>Imagem + Bordas:</b>
 
               {" "}
               {resumoTamanho.imagemBorda.largura}
@@ -64,9 +57,7 @@ export default function ResumoAtividade({
 
             <>
               📐
-              <b>
-                Imagem:
-              </b>
+              <b>Imagem:</b>
 
               {" "}
               {resumoTamanho.imagem.largura}

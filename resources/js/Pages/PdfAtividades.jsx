@@ -24,21 +24,19 @@ import PdfHistory from '@/Components/PdfEditor/PdfHistory'
 import * as pdfjsLib from 'pdfjs-dist'
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min-iDqQPrd3.js';
 
-
 // // Carrega o worker exatamente na mesma versão instalada no node_modules
 // pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 //   'pdfjs-dist/build/pdf.worker.min.mjs',
 //   import.meta.url
 // ).toString();
 
-
 export default function PdfEditor() {
   const { auth } = usePage().props;
   const user = auth.user;
 
-  console.log(auth.alertService);
-  console.log(auth.alertService.isBlocked);
-  console.log("Verificando isBlocked:", auth.alertService?.isBlocked);
+  // console.log(auth.alertService);
+  // console.log(auth.alertService.isBlocked);
+  // console.log("Verificando isBlocked:", auth.alertService?.isBlocked);
 
   // Instancia o gerenciador de mensagens
   const { getMsgLocal, podeExibir, silenciar, confirmarComCheck, exibirAvisoCritico } = useMensagens();
@@ -359,7 +357,6 @@ export default function PdfEditor() {
   }, [pdfUrl, paginaAtual, zoom]);
 
 
-
   {/* Resuma da atividads */ }
   useEffect(() => {
     const A4_WIDTH = 595.28;
@@ -370,7 +367,7 @@ export default function PdfEditor() {
     const pageHeight = orientacao === "retrato" ? A4_HEIGHT : A4_WIDTH;
 
     const margin = 0.5 * CM_TO_POINTS;
-    const gap = 6;
+    const gap = 1;
 
     const cols = Math.max(ampliacao?.colunas || 1, 1);
     const rows = Math.max(ampliacao?.linhas || 1, 1);
@@ -495,7 +492,7 @@ export default function PdfEditor() {
     const A4_HEIGHT = 841.89;
 
     const margin = 0.5 * CM_TO_POINTS;
-    const gap = 3;
+    const gap = 1;
 
     const pageWidth = orientacao === "retrato" ? A4_WIDTH : A4_HEIGHT;
     const pageHeight = orientacao === "retrato" ? A4_HEIGHT : A4_WIDTH;
@@ -519,7 +516,7 @@ export default function PdfEditor() {
 
   return (
     <>
-      <Head title="Editor" />
+      <Head title="Editor de Atividades" />
       {/* <div class="xs:bg-blue-700  sm:bg-gray-900  md:bg-red-600  lg:bg-blue-600 h-6 mx-8"></div> */}
 
       <div className="container mx-auto px-4">
@@ -611,7 +608,6 @@ export default function PdfEditor() {
                 comecarNovaPagina={comecarNovaPagina}
                 auth={auth}
               />
-
 
             </div>
 
