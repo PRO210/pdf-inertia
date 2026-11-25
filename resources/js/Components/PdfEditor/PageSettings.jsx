@@ -76,10 +76,7 @@ export default function PageSettings({
               Largura dos slots(cm)
             </label>
 
-            <input
-              type="number"
-              step="0.1"
-              value={tamanhoCm.largura}
+            <input type="number" step="0.1" value={tamanhoCm.largura}
               onChange={(e) => {
 
                 setTamanhoCm(prev => ({
@@ -101,10 +98,7 @@ export default function PageSettings({
               Altura dos slots(cm)
             </label>
 
-            <input
-              type="number"
-              step="0.1"
-              value={tamanhoCm.altura}
+            <input type="number" step="0.1" value={tamanhoCm.altura}
               onChange={(e) => {
 
                 setTamanhoCm(prev => ({
@@ -130,9 +124,7 @@ export default function PageSettings({
           Orientação:
         </label>
 
-        <select
-          className="px-2 w-full rounded-full pro-input"
-          value={orientacao}
+        <select className="px-2 w-full rounded-full pro-input" value={orientacao}
           onChange={(e) => {
 
             setOrientacao(e.target.value);
@@ -161,9 +153,7 @@ export default function PageSettings({
             Aspecto:
           </label>
 
-          <select
-            className="px-2 w-full rounded-full pro-input"
-            value={aspecto}
+          <select className="px-2 w-full rounded-full pro-input" value={aspecto}
             onChange={(e) => {
 
               setAspecto(
@@ -324,6 +314,7 @@ export default function PageSettings({
           <option value="baloes">Balões</option>
           <option value="baloesVazado">Balões (Vazado)</option>
           <option value="fogueira">Fogueirinha</option>
+          <option value="natalM1">Natalinas</option>
         </select>
       </div>
 

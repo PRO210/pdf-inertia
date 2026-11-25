@@ -66,6 +66,8 @@ export default function EditorPdf() {
   const [edicoesFabricPaginas, setEdicoesFabricPaginas] = useState({}); // Ex: { "1": "{}", "2": '{"objects":[...]}' }
   // NOVO: Referência para controlar o ciclo de vida do Canvas do Fabric.js
   const fabricCanvasRef = useRef(null);
+  const editorViewportRef = useRef(null);
+  const [editorCanvasSize, setEditorCanvasSize] = useState({ width: 0, height: 0, scale: 1 });
 
   // Estado para controlar se a "borracha"
   const [borrachaAtiva, setBorrachaAtiva] = useState(false);
@@ -457,7 +459,6 @@ export default function EditorPdf() {
     }
   };
 
-
   // NOVO: Função utilitária para montar o config final incluindo o JSON do Fabric.
   // Esta função NÃO altera o estado principal (pagesConfig), apenas prepara os dados para o envio.
   const getFinalPagesConfig = () => {
@@ -726,6 +727,7 @@ export default function EditorPdf() {
       console.log("Modo borracha desativado.");
     }
   };
+
   // Atualiza o tamanho em tempo real enquanto desenha
   const alterarTamanhoBorracha = (quantidade) => {
     const novoTamanho = Math.max(2, tamanhoBorracha + quantidade);
@@ -739,6 +741,7 @@ export default function EditorPdf() {
       atualizarCursorBorracha(novoTamanho);
     }
   };
+
   //Altera o mouse para ficar mais visível a borracha
   const atualizarCursorBorracha = (tamanho) => {
     if (!fabricCanvasRef.current) return;
@@ -782,6 +785,7 @@ export default function EditorPdf() {
       canvas.upperCanvasEl.style.cursor = estiloCursor;
     }
   };
+  
   //
   const restaurarCursorPadrao = () => {
     const canvas = fabricCanvasRef.current;
@@ -862,6 +866,7 @@ export default function EditorPdf() {
   // Responsável por iniciar as funções do Fabric
   useEffect(() => {
     if (!paginaEmEdicaoTotal) {
+      setEditorCanvasSize({ width: 0, height: 0, scale: 1 });
       if (fabricCanvasRef.current) {
         console.log("Fechando modal: Destruindo instância do Fabric");
         fabricCanvasRef.current.dispose();
@@ -872,6 +877,8 @@ export default function EditorPdf() {
 
     let ativo = true;
     let canvasInstancia = null;
+    let resizeObserver = null;
+    let atualizarDimensoesCanvas = null;
 
     const inicializarEditor = async () => {
       try {
@@ -902,8 +909,49 @@ export default function EditorPdf() {
         canvasInstancia = new fabric.Canvas('fabric-lousa', {
           width: viewport.width,
           height: viewport.height,
+          enablePointerEvents: true,
+          allowTouchScrolling: false,
         });
         fabricCanvasRef.current = canvasInstancia;
+
+        // Reduz apenas o tamanho visual no celular; as coordenadas internas
+        // continuam iguais às do PDF, preservando textos, imagens e recortes.
+        atualizarDimensoesCanvas = () => {
+          const area = editorViewportRef.current;
+          if (!area || !canvasInstancia) return;
+
+          const larguraDisponivel = Math.max(240, area.clientWidth - 24);
+          const escalaVisual = Math.min(1, larguraDisponivel / viewport.width);
+          const larguraVisual = viewport.width * escalaVisual;
+          const alturaVisual = viewport.height * escalaVisual;
+
+          canvasInstancia.setDimensions(
+            { width: larguraVisual, height: alturaVisual },
+            { cssOnly: true }
+          );
+
+          setEditorCanvasSize({
+            width: larguraVisual,
+            height: alturaVisual,
+            scale: escalaVisual,
+          });
+
+          if (canvasInstancia.upperCanvasEl) {
+            canvasInstancia.upperCanvasEl.style.touchAction = 'none';
+          }
+
+          canvasInstancia.calcOffset();
+          canvasInstancia.requestRenderAll();
+        };
+
+        atualizarDimensoesCanvas();
+
+        if (window.ResizeObserver && editorViewportRef.current) {
+          resizeObserver = new window.ResizeObserver(atualizarDimensoesCanvas);
+          resizeObserver.observe(editorViewportRef.current);
+        } else {
+          window.addEventListener('resize', atualizarDimensoesCanvas);
+        }
 
 
         // Configurações iniciais do Fabric para o recorte
@@ -1058,6 +1106,7 @@ export default function EditorPdf() {
           }
 
           canvasInstancia.renderAll();
+          if (atualizarDimensoesCanvas) atualizarDimensoesCanvas();
           canvasInstancia.calcOffset();
 
         };
@@ -1077,6 +1126,8 @@ export default function EditorPdf() {
     return () => {
       ativo = false;
       clearTimeout(timer);
+      if (resizeObserver) resizeObserver.disconnect();
+      if (atualizarDimensoesCanvas) window.removeEventListener('resize', atualizarDimensoesCanvas);
       if (canvasInstancia) {
         canvasInstancia.clear();
         canvasInstancia.dispose();
@@ -1716,26 +1767,26 @@ export default function EditorPdf() {
 
       {/* NOVO: Modal do Fabric.js para Edição Livre da Página */}
       <Modal show={paginaEmEdicaoTotal !== null} onClose={() => setPaginaEmEdicaoTotal(null)} maxWidth="" >
-        <div className="m-3 flex flex-col h-[90vh]">
+        <div className="m-0 sm:m-3 flex flex-col w-full h-[100dvh] sm:h-[90vh] max-h-[100dvh] sm:max-h-[90vh] overflow-hidden">
           {/* Cabeçalho do Modal */}
-          <div className="flex items-center justify-between gap-2 ">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0">
             <h3 className=" text-lg font-bold text-gray-900 text-nowrap">
               Página {paginaEmEdicaoTotal?.pageNumber}
             </h3>
             {/* 🌟 BARRA DE FERRAMENTAS REPOSICIONADA NO TOPO (Horizontal) */}
-            <div className="w-full flex flex-row flex-wrap items-center align-middle justify-center gap-3 bg-gray-50 p-2 rounded-lg border">
+            <div className="w-full flex flex-row flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-2 bg-gray-50 p-2 rounded-lg border overflow-x-auto overscroll-x-contain">
               {/* <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mx-2">
                 Ferramentas:
               </span> */}
 
               <button type="button" onClick={adicionarTextoFabric}
-                className="py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg flex items-center justify-center gap-1 shadow-sm transition-colors"
+                className="shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg flex items-center justify-center gap-1 shadow-sm transition-colors"
               >
                 🔤 Texto
               </button>
 
               <button type="button" onClick={modoHibridoTeste ? () => setModoHibridoTeste(false) : ativarTesteHibrido}
-                className="py-2 px-4 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg shadow-sm transition-colors"
+                className="shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg shadow-sm transition-colors"
               >
                 {modoHibridoTeste ? "Voltar para o Original" : "🧪 Edição em Tela"}
               </button>
@@ -1748,7 +1799,7 @@ export default function EditorPdf() {
 
               {/* O Novo Botão de Borracha Simulada (Estilo Toggle) */}
               <button type="button" onClick={alternarBorrachaSimulada}
-                className={`py-2 px-4 font-medium rounded-lg flex items-center justify-center gap-1 transition-colors ${borrachaAtiva
+                className={`shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base font-medium rounded-lg flex items-center justify-center gap-1 transition-colors ${borrachaAtiva
                   ? "bg-slate-700 hover:bg-slate-800 text-white shadow-inner"
                   : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                   }`}
@@ -1757,13 +1808,13 @@ export default function EditorPdf() {
               </button>
 
               {/* NOVO: BOTÃO DE IMAGEM */}
-              <label className="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg  flex items-center justify-center gap-1 shadow-sm transition-colors cursor-pointer text-center">
+              <label className="shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg  flex items-center justify-center gap-1 shadow-sm transition-colors cursor-pointer text-center">
                 🖼️ Inserir Imagem
                 <input type="file" accept="image/*" onChange={adicionarImagemFabric} className="hidden" />
               </label>
 
               <button type="button" onClick={alternarModoCorte}
-                className={`py-2 px-4 font-medium rounded-lg  flex items-center justify-center gap-1 transition-colors ${corteAtivo
+                className={`shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base font-medium rounded-lg flex items-center justify-center gap-1 transition-colors ${corteAtivo
                   ? "bg-blue-600 text-white"
                   : "bg-blue-100 hover:bg-blue-200 text-blue-700"
                   }`}
@@ -1772,7 +1823,7 @@ export default function EditorPdf() {
               </button>
 
               <button type="button" onClick={apagarObjetoSelecionado}
-                className="py-2 px-4 bg-red-100 hover:bg-red-200 text-red-700 font-medium rounded-lg  text-sm flex items-center justify-center gap-1 transition-colors"
+                className="shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base bg-red-100 hover:bg-red-200 text-red-700 font-medium rounded-lg flex items-center justify-center gap-1 transition-colors"
               >
                 🗑️ Apagar as criações
               </button>
@@ -1787,14 +1838,14 @@ export default function EditorPdf() {
           </div>
 
           {/* Área Central - Modificada para conter o Canvas e os controles ao lado */}
-          <div className="flex-1 overflow-auto bg-gray-100 my-4 p-4 flex flex-col rounded-lg border border-dashed border-gray-300">
+          <div className="flex-1 min-h-0 overflow-auto bg-gray-100 my-2 sm:my-4 p-2 sm:p-4 flex flex-col rounded-lg border border-dashed border-gray-300">
 
-            {/* Contêiner modificado de flex-col para flex-row para colocar os botões ao lado */}
-            <div className="flex-1 overflow-auto bg-gray-100 p-4 flex flex-row justify-center items-start gap-4 min-h-[400px]">
+            {/* Área de visualização responsiva do PDF */}
+            <div ref={editorViewportRef} id="editor-pdf-area" className="flex-1 min-h-0 w-full overflow-auto bg-gray-100 p-2 sm:p-4 flex flex-row justify-center items-start gap-3">
 
               {/* 🌟 BARRA LATERAL CONDICIONAL: Só aparece se a borracha estiver ativa */}
               {borrachaAtiva && (
-                <div className="flex flex-col items-center gap-2 bg-white p-3 rounded-xl shadow-md border border-gray-200 self-center">
+                <div className="flex flex-row sm:flex-col items-center justify-center gap-2 bg-white p-2 sm:p-3 rounded-xl shadow-md border border-gray-200 self-start sm:self-center shrink-0">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 text-center">
                     Tamanho
                   </span>
@@ -1825,10 +1876,11 @@ export default function EditorPdf() {
               {/* Canvas do PDF */}
               <div
                 key={paginaEmEdicaoTotal?.pageNumber || 'vazio'}
-                className="relative bg-white shadow-lg rounded border border-red-500"
+                className="relative bg-white shadow-lg rounded border border-red-500 shrink-0 mx-auto"
                 style={{
-                  width: fabricCanvasRef.current?.width || 'auto',
-                  height: fabricCanvasRef.current?.height || 'auto'
+                  width: editorCanvasSize.width || 'auto',
+                  height: editorCanvasSize.height || 'auto',
+                  maxWidth: '100%',
                 }}
               >
                 {/* O Canvas do Fabric continua aqui embaixo funcionando como imagem de fundo */}
@@ -1836,7 +1888,15 @@ export default function EditorPdf() {
 
                 {/* 🌟 CAMADA DE TESTE: Só aparece se você clicar no botão de teste */}
                 {modoHibridoTeste && (
-                  <div className="absolute top-0 left-0 w-full h-full pointer-events-none z-50">
+                  <div
+                    className="absolute top-0 left-0 pointer-events-none z-50"
+                    style={{
+                      width: fabricCanvasRef.current?.width || 0,
+                      height: fabricCanvasRef.current?.height || 0,
+                      transform: `scale(${editorCanvasSize.scale || 1})`,
+                      transformOrigin: 'top left',
+                    }}
+                  >
                     {textosHtmlTeste.map((txt) => {
                       const leftAjustado = txt.left - 1;
                       const topAjustado = txt.top - 1;
@@ -1893,25 +1953,25 @@ export default function EditorPdf() {
 
 
           {/* Rodapé do Modal */}
-          <div className="flex flex-col sm:flex-row justify-between gap-3 pt-4 border-t mt-auto">
+          <div className="flex flex-col sm:flex-row justify-between gap-2 sm:gap-3 pt-3 sm:pt-4 border-t mt-2 sm:mt-auto shrink-0">
             <button
               onClick={() => setPaginaEmEdicaoTotal(null)}
-              className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium rounded-lg transition-colors"
+              className="w-full sm:w-auto px-4 py-3 sm:py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium rounded-lg transition-colors"
             >
               Voltar sem salvar
             </button>
 
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <button
                 onClick={aplicarEdicaoATodasAsPaginas}
-                className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-medium rounded-lg transition-colors"
+                className="w-full sm:w-auto px-3 sm:px-4 py-3 sm:py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-medium rounded-lg transition-colors"
               >
                 Salvar em Todas as Páginas
               </button>
 
               <button
                 onClick={salvarEdicaoPaginaAtual}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-colors"
+                className="w-full sm:w-auto px-3 sm:px-4 py-3 sm:py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-bold rounded-lg transition-colors"
               >
                 Salvar nesta Página
               </button>

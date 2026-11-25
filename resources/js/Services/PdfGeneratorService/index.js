@@ -270,10 +270,36 @@ export const gerarPDFService = async (
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
 
+
     const fixedBorderHeight = alturaBorda * CM_TO_POINTS / 10;
     const fixedBorderWidth = larguraBorda * CM_TO_POINTS / 10;
-    const totalBorderW = bordaY ? fixedBorderWidth * 2 : 0;
-    const totalBorderH = bordaX ? fixedBorderHeight * 2 : 0;
+
+    /**
+     * Ajustes individuais das bordas.
+     *
+     * 1 = tamanho original
+     * 2 = dobro do tamanho
+     */
+    const ajustesBordas = {
+      natalM1: {
+        horizontal: 2,
+        vertical: 2,
+      },
+    };
+
+    const ajusteBorda = ajustesBordas[repeatBorder] ?? {
+      horizontal: 1,
+      vertical: 1,
+    };
+
+    // Dimensões ajustadas
+    const alturaBordaAjustada = fixedBorderHeight * ajusteBorda.horizontal;
+    const larguraBordaAjustada = fixedBorderWidth * ajusteBorda.vertical;
+
+    // Espaço reservado para as bordas
+    const totalBorderW = bordaY ? larguraBordaAjustada * 2 : 0;
+    const totalBorderH = bordaX ? alturaBordaAjustada * 2 : 0;
+
 
     let headerFont = null;
     if (cabecalhoTexto && cabecalhoAtivo) {
@@ -470,13 +496,25 @@ export const gerarPDFService = async (
         const tilesX = Math.max(1, Math.ceil(larguraAlvo / tileWidth));
         const scaleX = Math.max(0.01, larguraAlvo / (tilesX * tileWidth));
 
-        const yTopo = cellBottomY + cellH - fixedBorderHeight;
+        const yTopo = cellBottomY + cellH - alturaBordaAjustada;
         const yBase = cellBottomY;
 
         for (let x = 0; x < tilesX; x++) {
           const tileX = xInicial + x * tileWidth * scaleX;
-          page.drawImage(bordaX, { x: tileX, y: yTopo, width: tileWidth * scaleX, height: fixedBorderHeight });
-          page.drawImage(bordaX, { x: tileX, y: yBase, width: tileWidth * scaleX, height: fixedBorderHeight });
+
+          page.drawImage(bordaX, {
+            x: tileX,
+            y: yTopo,
+            width: tileWidth * scaleX,
+            height: alturaBordaAjustada
+          });
+
+          page.drawImage(bordaX, {
+            x: tileX,
+            y: yBase,
+            width: tileWidth * scaleX,
+            height: alturaBordaAjustada
+          });
         }
       }
 
@@ -493,14 +531,36 @@ export const gerarPDFService = async (
 
           if (cabecalhoModo === "primeira_pagina") {
             if (éColunaEsquerda) {
-              page.drawImage(bordaY, { x: cellLeftX, y: tileY, width: fixedBorderWidth, height: tileHeight * scaleY });
+              page.drawImage(bordaY, {
+                x: cellLeftX,
+                y: tileY,
+                width: larguraBordaAjustada,
+                height: tileHeight * scaleY
+              });
             }
+
             if (éColunaDireita) {
-              page.drawImage(bordaY, { x: cellLeftX + cellW - fixedBorderWidth, y: tileY, width: fixedBorderWidth, height: tileHeight * scaleY });
+              page.drawImage(bordaY, {
+                x: cellLeftX + cellW - larguraBordaAjustada,
+                y: tileY,
+                width: larguraBordaAjustada,
+                height: tileHeight * scaleY
+              });
             }
           } else {
-            page.drawImage(bordaY, { x: cellLeftX, y: tileY, width: fixedBorderWidth, height: tileHeight * scaleY });
-            page.drawImage(bordaY, { x: cellLeftX + cellW - fixedBorderWidth, y: tileY, width: fixedBorderWidth, height: tileHeight * scaleY });
+            page.drawImage(bordaY, {
+              x: cellLeftX,
+              y: tileY,
+              width: larguraBordaAjustada,
+              height: tileHeight * scaleY
+            });
+
+            page.drawImage(bordaY, {
+              x: cellLeftX + cellW - larguraBordaAjustada,
+              y: tileY,
+              width: larguraBordaAjustada,
+              height: tileHeight * scaleY
+            });
           }
         }
       }
@@ -517,8 +577,8 @@ export const gerarPDFService = async (
         const GAP_IMAGEM_BORDA = 5;
         const GAP_TEXTO_BORDA = 5;
 
-        const bordaEsquerda = (!isModoFull && bordaY) ? fixedBorderWidth : 0;
-        const bordaTopo = (!isModoFull && bordaX) ? fixedBorderHeight : 0;
+        const bordaEsquerda = (!isModoFull && bordaY) ? larguraBordaAjustada : 0;
+        const bordaTopo = (!isModoFull && bordaX) ? alturaBordaAjustada : 0;
 
         const headerBox = {
           x: (isModoFull ? margin : cellLeftX) + bordaEsquerda,

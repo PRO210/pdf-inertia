@@ -33,7 +33,6 @@ class PdfEditorController extends Controller
 
     public function store(Request $request)
     {
-
         if ($request->hasFile('pdf')) {
             $pdf = $request->file('pdf');
             $filename = $pdf->getClientOriginalName();

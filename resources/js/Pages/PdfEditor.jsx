@@ -13,7 +13,6 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min-iDqQPrd3.js';
 //   import.meta.url
 // ).toString();
 
-
 import Footer from '@/Components/Footer'
 import FullScreenSpinner from '@/Components/FullScreenSpinner'
 import imageCompression from 'browser-image-compression';
@@ -26,6 +25,7 @@ import { useInitialScreenInfo } from './hooks/useInitialScreenInfo';
 import { useDownloadPdfPoster } from '@/Hooks/useDownloadPdfPoster'
 
 export default function PdfEditor() {
+
   const { props } = usePage()
   const user = props.auth.user
   const { auth } = usePage().props;
@@ -1421,11 +1421,8 @@ export default function PdfEditor() {
               <div className="w-full">
                 <div className='flex flex-col md:flex-row justify-center items-center'>
                   <label className="block mb-1 pro-label text-center text-xl">Orientação:</label>
-                  <select
-                    className="px-2 w-full rounded-full pro-input"
-                    name="orientacao"
-                    id="orientacao"
-                    value={orientacao}
+                  <select className="px-2 w-full rounded-full pro-input" name="orientacao"
+                    id="orientacao" value={orientacao}
                     onChange={(e) => {
                       setOrientacao(e.target.value)
                       setAlteracoesPendentes(true)
@@ -1441,11 +1438,8 @@ export default function PdfEditor() {
               <div className="w-full">
                 <div className='flex flex-col md:flex-row justify-center items-center'>
                   <label className="block mb-1 pro-label text-center text-xl">Aspecto:</label>
-                  <select
-                    className="px-2 w-full rounded-full pro-input"
-                    name="aspecto"
-                    id="aspecto"
-                    value={aspecto}
+                  <select className="px-2 w-full rounded-full pro-input" name="aspecto"
+                    id="aspecto" value={aspecto}
                     onChange={(e) => {
                       setAspecto(e.target.value === "true")
                       setAlteracoesPendentes(true)

@@ -312,7 +312,6 @@ class ImageController extends Controller
                 'replicate_id' => $result['id'] ?? null,
                 'status' => $result['status'] ?? null
             ]);
-       
         } catch (\Exception $e) {
             // 🚨 Bloco de captura para erros INESPERADOS (rede, configuração, etc.)
             Log::error('💥 Erro inesperado no melhoramento()', [
@@ -445,88 +444,287 @@ class ImageController extends Controller
 
     public function createImageToAnime()
     {
-        return Inertia::render('ImagemToAnime/index');
+        return Inertia::render('ImagemToAnime/Index');
     }
 
+    // public function imageToAnime(Request $request)
+    // {
+    //     try {
+    //         // 1️⃣ Verifica se a string Base64 da imagem está no corpo do JSON
+    //         $base64Image = $request->input('image');
+    //         if (empty($base64Image)) {
+    //             Log::error('❌ String Base64 da imagem não encontrada na requisição.');
+    //             return response()->json(['error' => 'Base64 da imagem não enviado'], 400);
+    //         }
+
+    //         // 2️⃣ Fator de escala (default = 2), limitado a 4×          
+
+    //         // O Base64 recebido já está no formato ideal.
+
+    //         // 3️⃣ Monta payload
+    //         // Use termos em inglês para melhor controle do modelo.
+
+    //         $promptComOlhos = '**brown eyes, ignore reflections on glasses, maintain original eye color**';
+
+    //         // 3️⃣ Monta payload
+    //         $payload = [
+    //             'input' => [
+    //                 'image' => $base64Image,
+    //                 'prompt' => 'transform into anime, face fidelity, accurate likeness, clean line art,
+    //                  soft colors, natural skin tone, subtle shading, no red color on face, 
+    //                  **brown eyes, ignore reflections on glasses, maintain original eye color**',
+    //             ]
+    //         ];
+
+    //         // 4️⃣ Chama a API Replicate com "Prefer: wait"
+    //         $endpoint = 'https://api.replicate.com/v1/models/qwen-edit-apps/qwen-image-edit-plus-lora-photo-to-anime/predictions';
+
+    //         $response = Http::withHeaders([
+    //             'Authorization' => 'Bearer ' . env('REPLICATE_API_TOKEN'),
+    //             'Content-Type' => 'application/json',
+    //             'Prefer' => 'wait', // Espera pela resposta síncrona
+    //         ])->post($endpoint, $payload);
+
+    //         // 5️⃣ Verifica resposta
+    //         if (!$response->successful()) {
+    //             Log::error('❌ Erro ao chamar Replicate', [
+    //                 'status' => $response->status(),
+    //                 'body' => $response->body(),
+    //                 // Não logar Base64 inteiro
+    //                 'payload_sample' => array_merge($payload['input'], ['image' => '...base64_data_omitted...']),
+    //             ]);
+
+    //             return response()->json([
+    //                 'error' => 'Falha ao chamar Replicate',
+    //                 'replicate_response' => $response->json(),
+    //             ], $response->status());
+    //         }
+
+    //         $result = $response->json();
+
+    //         // O output será o Base64 Data URL da imagem upscalada
+    //         $outputValue = $result['output'] ?? null;
+
+    //         Log::info('✅ Upscale concluído (Base64).', [
+    //             'status' => $result['status'] ?? 'unknown',
+    //             'output_type' => is_string($outputValue) ? (substr($outputValue, 0, 5) == 'data:' ? 'Base64' : 'URL') : 'null',
+    //         ]);
+
+    //         // 6️⃣ Retorna JSON com o resultado (o Base64 upscalado)
+    //         return response()->json([
+    //             'success' => true,
+    //             'output_base64_or_url' => $outputValue,
+    //             'replicate_id' => $result['id'] ?? null,
+    //         ]);
+    //     } catch (\Exception $e) {
+    //         Log::error('💥 Erro inesperado no upscale()', [
+    //             'mensagem' => $e->getMessage(),
+    //             'linha' => $e->getLine(),
+    //             'arquivo' => $e->getFile(),
+    //         ]);
+
+    //         return response()->json(['error' => 'Erro interno: ' . $e->getMessage()], 500);
+    //     }
+    // }
+
+
+    // public function imageToAnime(Request $request)
+    // {
+    //     try {
+    //         // 1. Verifica se a imagem Base64 foi enviada.
+    //         $base64Image = $request->input('image');
+
+    //         if (empty($base64Image)) {
+    //             Log::error('❌ Imagem não encontrada na requisição.');
+
+    //             return response()->json([
+    //                 'error' => 'Base64 da imagem não enviado'
+    //             ], 400);
+    //         }
+
+    //         // 2. Monta o payload para a nova API.
+    //         $payload = [
+    //             'input' => [
+    //                 'input_image' => $base64Image,
+    //                 'aspect_ratio' => 'match_input_image',
+    //                 'output_format' => 'png',
+    //                 'safety_tolerance' => 2,
+    //             ]
+    //         ];
+
+    //         // 3. Endpoint do novo modelo Cartoonify.
+    //         $endpoint = 'https://api.replicate.com/v1/models/flux-kontext-apps/cartoonify/predictions';
+
+    //         // 4. Chama a API Replicate.
+    //         $response = Http::withHeaders([
+    //             'Authorization' => 'Bearer ' . env('REPLICATE_API_TOKEN'),
+    //             'Content-Type' => 'application/json',
+    //             'Prefer' => 'wait',
+    //         ])->timeout(120)->post($endpoint, $payload);
+
+    //         // 5. Verifica resposta.
+    //         if (!$response->successful()) {
+    //             Log::error('❌ Erro ao chamar Replicate Cartoonify', [
+    //                 'status' => $response->status(),
+    //                 'body' => $response->body(),
+    //                 'payload_sample' => [
+    //                     'input_image' => '...base64_data_omitted...',
+    //                     'aspect_ratio' => 'match_input_image',
+    //                     'output_format' => 'png',
+    //                 ],
+    //             ]);
+
+    //             return response()->json([
+    //                 'error' => 'Falha ao chamar Replicate',
+    //                 'replicate_response' => $response->json(),
+    //             ], $response->status());
+    //         }
+
+    //         $result = $response->json();
+
+    //         // 6. Obtém a URL da imagem gerada.
+    //         $outputValue = $result['output'] ?? null;
+
+    //         Log::info('✅ Cartoonify concluído.', [
+    //             'status' => $result['status'] ?? 'unknown',
+    //             'output_type' => is_string($outputValue) ? 'URL' : 'null',
+    //             'replicate_id' => $result['id'] ?? null,
+    //         ]);
+
+    //         // 7. Retorna o resultado.
+    //         return response()->json([
+    //             'success' => true,
+    //             'output_base64_or_url' => $outputValue,
+    //             'replicate_id' => $result['id'] ?? null,
+    //         ]);
+    //     } catch (\Exception $e) {
+    //         Log::error('💥 Erro inesperado no imageToAnime()', [
+    //             'mensagem' => $e->getMessage(),
+    //             'linha' => $e->getLine(),
+    //             'arquivo' => $e->getFile(),
+    //         ]);
+
+    //         return response()->json([
+    //             'error' => 'Erro interno: ' . $e->getMessage()
+    //         ], 500);
+    //     }
+    // }
+    /**
+     * Gera uma imagem no estilo cartoon ou anime realista.
+     * O modelo é escolhido por uma lista permitida no backend.
+     */
     public function imageToAnime(Request $request)
     {
         try {
-            // 1️⃣ Verifica se a string Base64 da imagem está no corpo do JSON
-            $base64Image = $request->input('image');
-            if (empty($base64Image)) {
-                Log::error('❌ String Base64 da imagem não encontrada na requisição.');
-                return response()->json(['error' => 'Base64 da imagem não enviado'], 400);
-            }
+            // 1. Valida os dados recebidos.
+            $validated = $request->validate([
+                'image' => ['required', 'string'],
+                'model_id' => ['required', 'in:cartoonify,anime-realista'],
+            ]);
 
-            // 2️⃣ Fator de escala (default = 2), limitado a 4×          
+            $base64Image = $validated['image'];
+            $modelId = $validated['model_id'];
 
-            // O Base64 recebido já está no formato ideal.
-
-            // 3️⃣ Monta payload
-            // Use termos em inglês para melhor controle do modelo.
-
-            $promptComOlhos = '**brown eyes, ignore reflections on glasses, maintain original eye color**';
-
-            // 3️⃣ Monta payload
-            $payload = [
-                'input' => [
-                    'image' => $base64Image,
-                    'prompt' => 'transform into anime, face fidelity, accurate likeness, clean line art,
-                     soft colors, natural skin tone, subtle shading, no red color on face, 
-                     **brown eyes, ignore reflections on glasses, maintain original eye color**',
-                ]
+            // 2. Define o modelo e os parâmetros no servidor.
+            $models = [
+                'cartoonify' => [
+                    'endpoint' => 'https://api.replicate.com/v1/models/flux-kontext-apps/cartoonify/predictions',
+                    'input' => [
+                        'input_image' => $base64Image,
+                        'aspect_ratio' => 'match_input_image',
+                        'output_format' => 'png',
+                        'safety_tolerance' => 2,
+                    ],
+                ],
+                'anime-realista' => [
+                    'endpoint' => 'https://api.replicate.com/v1/models/black-forest-labs/flux-kontext-pro/predictions',
+                    'input' => [
+                        'input_image' => $base64Image,
+                        'prompt' => 'Transform this photograph into a high-quality Japanese anime portrait. Preserve the person\'s identity and facial likeness as accurately as possible. Maintain the original facial structure, face shape, hairstyle, eye color, expression, age and distinctive facial characteristics. Create an elegant semi-realistic anime illustration with authentic Japanese anime aesthetics, expressive but naturally proportioned eyes, detailed hair, delicate line art, subtle artistic shading, natural skin tones and soft cinematic lighting. The result should look like a professionally illustrated anime character based directly on the original photograph. Avoid exaggerated facial features, oversized eyes, unrealistic skin, excessive beautification, distorted anatomy and artificial colors. Preserve the original composition and background whenever possible.',
+                        'aspect_ratio' => 'match_input_image',
+                        'output_format' => 'png',
+                        'safety_tolerance' => 2,
+                        'prompt_upsampling' => false,
+                    ],
+                ],
             ];
 
-            // 4️⃣ Chama a API Replicate com "Prefer: wait"
-            $endpoint = 'https://api.replicate.com/v1/models/qwen-edit-apps/qwen-image-edit-plus-lora-photo-to-anime/predictions';
+            $model = $models[$modelId];
 
+            // 3. Chama a API Replicate.
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . env('REPLICATE_API_TOKEN'),
                 'Content-Type' => 'application/json',
-                'Prefer' => 'wait', // Espera pela resposta síncrona
-            ])->post($endpoint, $payload);
+                'Prefer' => 'wait=60',
+            ])->timeout(120)->post($model['endpoint'], [
+                'input' => $model['input'],
+            ]);
 
-            // 5️⃣ Verifica resposta
+            // 4. Verifica erros retornados pela Replicate.
             if (!$response->successful()) {
-                Log::error('❌ Erro ao chamar Replicate', [
+                Log::error('Erro ao chamar Replicate para geração de imagem.', [
+                    'model_id' => $modelId,
                     'status' => $response->status(),
                     'body' => $response->body(),
-                    // Não logar Base64 inteiro
-                    'payload_sample' => array_merge($payload['input'], ['image' => '...base64_data_omitted...']),
+                    'image' => '...base64_data_omitted...',
                 ]);
 
                 return response()->json([
-                    'error' => 'Falha ao chamar Replicate',
+                    'error' => 'Falha ao chamar o serviço de geração de imagens.',
                     'replicate_response' => $response->json(),
                 ], $response->status());
             }
 
             $result = $response->json();
-
-            // O output será o Base64 Data URL da imagem upscalada
             $outputValue = $result['output'] ?? null;
 
-            Log::info('✅ Upscale concluído (Base64).', [
+            // Alguns modelos podem retornar a saída em uma lista.
+            if (is_array($outputValue)) {
+                $outputValue = $outputValue[0] ?? null;
+            }
+
+            // 5. Não considera sucesso se a Replicate ainda não entregou a imagem.
+            if (($result['status'] ?? null) !== 'succeeded' || !is_string($outputValue) || $outputValue === '') {
+                Log::error('Replicate não concluiu a geração da imagem.', [
+                    'model_id' => $modelId,
+                    'replicate_id' => $result['id'] ?? null,
+                    'status' => $result['status'] ?? 'unknown',
+                    'error' => $result['error'] ?? null,
+                ]);
+
+                return response()->json([
+                    'error' => 'O serviço externo não conseguiu concluir a geração da imagem. Tente novamente mais tarde.',
+                    'replicate_id' => $result['id'] ?? null,
+                    'replicate_status' => $result['status'] ?? 'unknown',
+                ], 502);
+            }
+
+            Log::info('Imagem gerada pela Replicate.', [
+                'model_id' => $modelId,
+                'replicate_id' => $result['id'] ?? null,
                 'status' => $result['status'] ?? 'unknown',
-                'output_type' => is_string($outputValue) ? (substr($outputValue, 0, 5) == 'data:' ? 'Base64' : 'URL') : 'null',
             ]);
 
-            // 6️⃣ Retorna JSON com o resultado (o Base64 upscalado)
+            // 6. Mantém o formato de retorno esperado pelo frontend.
             return response()->json([
                 'success' => true,
                 'output_base64_or_url' => $outputValue,
                 'replicate_id' => $result['id'] ?? null,
+                'model_id' => $modelId,
             ]);
-        } catch (\Exception $e) {
-            Log::error('💥 Erro inesperado no upscale()', [
+        } catch (\Throwable $e) {
+            Log::error('Erro inesperado no imageToAnime().', [
                 'mensagem' => $e->getMessage(),
                 'linha' => $e->getLine(),
                 'arquivo' => $e->getFile(),
             ]);
 
-            return response()->json(['error' => 'Erro interno: ' . $e->getMessage()], 500);
+            return response()->json([
+                'error' => 'Erro interno ao processar a imagem.',
+            ], 500);
         }
     }
+
 
     public function removeObject()
     {
