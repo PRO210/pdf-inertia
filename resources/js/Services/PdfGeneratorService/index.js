@@ -220,17 +220,53 @@ export const gerarPDFService = async (
   try {
     const pdfDoc = await PDFDocument.create();
 
+    // let bordaX = null;
+    // let bordaY = null;
+
+    // if (repeatBorder && repeatBorder !== "none") {
+    //   const respX = await fetch(`/imagens/bordas/${repeatBorder}.png`);
+    //   const bytesX = new Uint8Array(await respX.arrayBuffer());
+    //   bordaX = await pdfDoc.embedPng(bytesX);
+
+    //   const respY = await fetch(`/imagens/bordas/${repeatBorder}Y.png`);
+    //   const bytesY = new Uint8Array(await respY.arrayBuffer());
+    //   bordaY = await pdfDoc.embedPng(bytesY);
+    // }
     let bordaX = null;
     let bordaY = null;
+    let bordaYDireita = null;
 
     if (repeatBorder && repeatBorder !== "none") {
+      // Bordas horizontais (eixo X).
       const respX = await fetch(`/imagens/bordas/${repeatBorder}.png`);
       const bytesX = new Uint8Array(await respX.arrayBuffer());
       bordaX = await pdfDoc.embedPng(bytesX);
 
+      // Bordas verticais da esquerda (eixo Y).
       const respY = await fetch(`/imagens/bordas/${repeatBorder}Y.png`);
       const bytesY = new Uint8Array(await respY.arrayBuffer());
       bordaY = await pdfDoc.embedPng(bytesY);
+
+      // Bordas verticais da direita (eixo Y).
+      if (repeatBorder === "noel") {
+        const respYD = await fetch(`/imagens/bordas/${repeatBorder}YD.png`);
+        const bytesYD = new Uint8Array(await respYD.arrayBuffer());
+        bordaYDireita = await pdfDoc.embedPng(bytesYD);
+      }
+
+      // Bordas verticais da direita (eixo Y).
+      if (repeatBorder === "noelC") {
+        const respYD = await fetch(`/imagens/bordas/${repeatBorder}YD.png`);
+        const bytesYD = new Uint8Array(await respYD.arrayBuffer());
+        bordaYDireita = await pdfDoc.embedPng(bytesYD);
+      }
+      // Bordas verticais da direita (eixo Y).
+      if (repeatBorder === "meias") {
+        const respYD = await fetch(`/imagens/bordas/${repeatBorder}YD.png`);
+        const bytesYD = new Uint8Array(await respYD.arrayBuffer());
+        bordaYDireita = await pdfDoc.embedPng(bytesYD);
+      }
+      //
     }
 
     const CM_TO_POINTS = 28.3465;
@@ -284,6 +320,21 @@ export const gerarPDFService = async (
       natalM1: {
         horizontal: 2,
         vertical: 2,
+      },
+      noel: {
+        horizontal: 2.5,
+        vertical: 2.5,
+        direita: true,
+      },
+      noelC: {
+        horizontal: 2.5,
+        vertical: 2.5,
+        direita: true,
+      },
+      meias: {
+        horizontal: 2,
+        vertical: 2,
+        direita: true,
       },
     };
 
@@ -518,6 +569,7 @@ export const gerarPDFService = async (
         }
       }
 
+   
       if (bordaY) {
         const tileHeight = bordaY.height || 1;
         const tilesY = Math.max(1, Math.ceil(cellH / tileHeight));
@@ -526,36 +578,25 @@ export const gerarPDFService = async (
         const éColunaEsquerda = (cellLeftX <= margin + 1);
         const éColunaDireita = (cellLeftX + cellW >= pageWidth - margin - 1);
 
+        // Verifica se existe uma borda específica para a direita.
+        const usarBordaDireita = ajusteBorda.direita && bordaYDireita;
+
         for (let yi = 0; yi < tilesY; yi++) {
           const tileY = cellBottomY + yi * tileHeight * scaleY;
 
-          if (cabecalhoModo === "primeira_pagina") {
-            if (éColunaEsquerda) {
-              page.drawImage(bordaY, {
-                x: cellLeftX,
-                y: tileY,
-                width: larguraBordaAjustada,
-                height: tileHeight * scaleY
-              });
-            }
-
-            if (éColunaDireita) {
-              page.drawImage(bordaY, {
-                x: cellLeftX + cellW - larguraBordaAjustada,
-                y: tileY,
-                width: larguraBordaAjustada,
-                height: tileHeight * scaleY
-              });
-            }
-          } else {
+          // BORDA ESQUERDA
+          if (cabecalhoModo !== "primeira_pagina" || éColunaEsquerda) {
             page.drawImage(bordaY, {
               x: cellLeftX,
               y: tileY,
               width: larguraBordaAjustada,
               height: tileHeight * scaleY
             });
+          }
 
-            page.drawImage(bordaY, {
+          // BORDA DIREITA
+          if (cabecalhoModo !== "primeira_pagina" || éColunaDireita) {
+            page.drawImage(usarBordaDireita ? bordaYDireita : bordaY, {
               x: cellLeftX + cellW - larguraBordaAjustada,
               y: tileY,
               width: larguraBordaAjustada,

@@ -315,6 +315,9 @@ export default function PageSettings({
           <option value="baloesVazado">Balões (Vazado)</option>
           <option value="fogueira">Fogueirinha</option>
           <option value="natalM1">Natalinas</option>
+          <option value="noel">Natalinas V2</option>
+          <option value="noelC">Natalinas V2 em Cores</option>
+          <option value="meias">Natalinas V3</option>
         </select>
       </div>
 
