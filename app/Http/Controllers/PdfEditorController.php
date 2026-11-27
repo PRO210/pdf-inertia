@@ -58,7 +58,7 @@ class PdfEditorController extends Controller
 
     public function editorPdfCanvas()
     {
-        return Inertia::render('EditorPdf/index');
+        return Inertia::render('EditorPdf/Index');
     }
 
 

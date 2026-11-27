@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\EditorArquivoImageController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\PdfEditorController;
 use App\Http\Controllers\ProfileController;
@@ -89,6 +90,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/dashboard/editor-pdf-canvas', [PdfEditorController::class, 'editorPdfCanvas'])->name('editor.pdf.canvas');
     Route::post('/dashboard/editor-pdf-canvas', [PdfEditorController::class, 'gerarPdfCanvas'])->name('gerar.pdf.canvas');
+
+    Route::get('/editor-arquivo-image', [EditorArquivoImageController::class, 'index'])->name('editor-arquivo-image');
+
 
 
     Route::get('/dashboard/tratamento-imagens', [ImageController::class, 'index'])->name('tratamento.imagens');

@@ -44,9 +44,12 @@ export default function AuthenticatedLayout({ header, children }) {
                                     Atividades
                                 </NavLink>
 
-
                                 <NavLink href={route('editor.pdf.canvas')} active={route().current('editor.pdf.canvas')} >
                                     Editor PDF
+                                </NavLink>
+
+                                <NavLink href={route('editor-arquivo-image')} active={route().current('editor-arquivo-image')} >
+                                    Editor de Arquivos de Imagem
                                 </NavLink>
 
 

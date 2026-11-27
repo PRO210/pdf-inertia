@@ -20,12 +20,18 @@ import PdfActionsEditor from '@/Components/EditorPdf/PdfActionsEditor'
 import { useDownloadPdf } from '@/Hooks/useDownloadPdf'
 import Upload from '@/Components/svgs/Upload'
 import * as fabric from 'fabric';
-import { obterFontesPdf } from '@/Services/PdfFonteNomeService'
+import { obterFontesPdf } from '@/Services/PdfFonteNomeService';
+import { verificarTipoArquivo, processarImagem } from './Partials/utils';
+import MontagemImagens from './Partials/MontagemImagens';
+import { baixarPdfMontagem } from './Partials/GerarPdfService'
 
 fabric.FabricObject.customProperties.push('originalBounds');
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min-iDqQPrd3.js';
-
+// pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+//   'pdfjs-dist/build/pdf.worker.min.mjs',
+//   import.meta.url
+// ).toString();
 
 
 export default function EditorPdf() {
@@ -57,6 +63,10 @@ export default function EditorPdf() {
   const [cabecalhoLayout, setCabecalhoLayout] = useState('sobreposto');
   const [layoutPaginas, setLayoutPaginas] = useState('1');
 
+  //Trata as imagens 
+  const [imagensPreview, setImagensPreview] = useState([]);
+  const [configMontagem, setConfigMontagem] = useState(null);
+
 
   // NOVO: Estado para a Edição Livre com Fabric.js
   // Controla qual página está aberta no editor em tela cheia. Se null, o editor está fechado.
@@ -66,8 +76,6 @@ export default function EditorPdf() {
   const [edicoesFabricPaginas, setEdicoesFabricPaginas] = useState({}); // Ex: { "1": "{}", "2": '{"objects":[...]}' }
   // NOVO: Referência para controlar o ciclo de vida do Canvas do Fabric.js
   const fabricCanvasRef = useRef(null);
-  const editorViewportRef = useRef(null);
-  const [editorCanvasSize, setEditorCanvasSize] = useState({ width: 0, height: 0, scale: 1 });
 
   // Estado para controlar se a "borracha"
   const [borrachaAtiva, setBorrachaAtiva] = useState(false);
@@ -248,7 +256,6 @@ export default function EditorPdf() {
     await processarDownload(pdfModificadoUrl, 'editor_pdf');
   };
 
-
   const { limparHistoricoPdfs, resetarConfiguracoesGeral } = useLimpezaDados();
 
   // Handler para o botão de limpar histórico (o que você criou agora pouco)
@@ -405,6 +412,7 @@ export default function EditorPdf() {
   };
 
   const adicionarPdfAoPreview = async (novosArquivos) => {
+
     try {
 
       setCarregando(true);
@@ -415,6 +423,7 @@ export default function EditorPdf() {
         ...arquivosRaw,
         ...Array.from(novosArquivos)
       ];
+
 
       for (const arquivo of todosArquivos) {
 
@@ -458,6 +467,7 @@ export default function EditorPdf() {
       setCarregando(false);
     }
   };
+
 
   // NOVO: Função utilitária para montar o config final incluindo o JSON do Fabric.
   // Esta função NÃO altera o estado principal (pagesConfig), apenas prepara os dados para o envio.
@@ -785,8 +795,8 @@ export default function EditorPdf() {
       canvas.upperCanvasEl.style.cursor = estiloCursor;
     }
   };
-  
   //
+
   const restaurarCursorPadrao = () => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
@@ -866,7 +876,6 @@ export default function EditorPdf() {
   // Responsável por iniciar as funções do Fabric
   useEffect(() => {
     if (!paginaEmEdicaoTotal) {
-      setEditorCanvasSize({ width: 0, height: 0, scale: 1 });
       if (fabricCanvasRef.current) {
         console.log("Fechando modal: Destruindo instância do Fabric");
         fabricCanvasRef.current.dispose();
@@ -877,8 +886,6 @@ export default function EditorPdf() {
 
     let ativo = true;
     let canvasInstancia = null;
-    let resizeObserver = null;
-    let atualizarDimensoesCanvas = null;
 
     const inicializarEditor = async () => {
       try {
@@ -909,49 +916,8 @@ export default function EditorPdf() {
         canvasInstancia = new fabric.Canvas('fabric-lousa', {
           width: viewport.width,
           height: viewport.height,
-          enablePointerEvents: true,
-          allowTouchScrolling: false,
         });
         fabricCanvasRef.current = canvasInstancia;
-
-        // Reduz apenas o tamanho visual no celular; as coordenadas internas
-        // continuam iguais às do PDF, preservando textos, imagens e recortes.
-        atualizarDimensoesCanvas = () => {
-          const area = editorViewportRef.current;
-          if (!area || !canvasInstancia) return;
-
-          const larguraDisponivel = Math.max(240, area.clientWidth - 24);
-          const escalaVisual = Math.min(1, larguraDisponivel / viewport.width);
-          const larguraVisual = viewport.width * escalaVisual;
-          const alturaVisual = viewport.height * escalaVisual;
-
-          canvasInstancia.setDimensions(
-            { width: larguraVisual, height: alturaVisual },
-            { cssOnly: true }
-          );
-
-          setEditorCanvasSize({
-            width: larguraVisual,
-            height: alturaVisual,
-            scale: escalaVisual,
-          });
-
-          if (canvasInstancia.upperCanvasEl) {
-            canvasInstancia.upperCanvasEl.style.touchAction = 'none';
-          }
-
-          canvasInstancia.calcOffset();
-          canvasInstancia.requestRenderAll();
-        };
-
-        atualizarDimensoesCanvas();
-
-        if (window.ResizeObserver && editorViewportRef.current) {
-          resizeObserver = new window.ResizeObserver(atualizarDimensoesCanvas);
-          resizeObserver.observe(editorViewportRef.current);
-        } else {
-          window.addEventListener('resize', atualizarDimensoesCanvas);
-        }
 
 
         // Configurações iniciais do Fabric para o recorte
@@ -1106,7 +1072,6 @@ export default function EditorPdf() {
           }
 
           canvasInstancia.renderAll();
-          if (atualizarDimensoesCanvas) atualizarDimensoesCanvas();
           canvasInstancia.calcOffset();
 
         };
@@ -1126,8 +1091,6 @@ export default function EditorPdf() {
     return () => {
       ativo = false;
       clearTimeout(timer);
-      if (resizeObserver) resizeObserver.disconnect();
-      if (atualizarDimensoesCanvas) window.removeEventListener('resize', atualizarDimensoesCanvas);
       if (canvasInstancia) {
         canvasInstancia.clear();
         canvasInstancia.dispose();
@@ -1382,608 +1345,352 @@ export default function EditorPdf() {
   };
 
 
-  return (
-    <>
-      <Head title="Editor de Pdf" />
-      {/* <div class="xs:bg-blue-700  sm:bg-gray-900  md:bg-red-600  lg:bg-blue-600 h-6 mx-8"></div> */}
-
-      <div className="container mx-auto px-4">
-
-        <div className="flex flex-col lg:flex-row items-start gap-4 min-h-screen">
-
-          <div className="w-full lg:w-1/3 flex flex-col justify-start items-center" id="opcoes">
-
-            <div className="flex flex-col items-center justify-center gap-4 w-full" >
-              <div className="w-full text-center text-2xl font-bold mt-4">
-                <h1>Opções</h1>
-              </div>
-
-              {/* =============== Páginas por Folha========== */}
-              <div className="w-full">
-                <label className="block mb-1 pro-label text-center text-xl">
-                  Páginas por Folha:
-                </label>
-
-                <select
-                  value={layoutPaginas}
-                  onChange={(e) => {
-                    setLayoutPaginas(e.target.value);
-                    setAlteracoesPendentes(true);
-                  }}
-                  className="px-2 w-full rounded-full pro-input"
-                >
-                  <option value="1">1 Página por Folha</option>
-                  <option value="2"> 2 Páginas Folha</option>
-
-                </select>
-              </div>
-
-              {/* =============== BORDAS========== */}
-              <div className="w-full">
-                <label className="block mb-1 pro-label text-center text-xl">
-                  Bordas:
-                </label>
-                <select value={repeatBorder}
-                  onChange={(e) => {
-
-                    setBorder(e.target.value);
-
-                    setAlteracoesPendentes(true);
-                  }}
-                  className="px-2 w-full rounded-full pro-input"
-                >
-                  <option value="none">Sem bordas</option>
-                  <option value="numerosColoridos">Números Coloridos</option>
-                  <option value="notasMusicais">Notas Músicais</option>
-                  <option value="coracao">Corações</option>
-                  <option value="coracaoVazado">Corações (Vazado)</option>
-                  <option value="abelhas">Abelhas</option>
-                  <option value="lapis">Lápis</option>
-                  <option value="baloes">Balões</option>
-                  <option value="baloesVazado">Balões (Vazado)</option>
-                  <option value="fogueira">Fogueirinha</option>
-                </select>
-              </div>
-
-              {/* Cabeçalho */}
-              <PdfHeaderConfig
-                cabecalhoAtivo={cabecalhoAtivo}
-                setCabecalhoAtivo={setCabecalhoAtivo}
-                cabecalhoModo={cabecalhoModo}
-                setCabecalhoModo={setCabecalhoModo}
-                cabecalhoTipo={cabecalhoTipo}
-                setCabecalhoTipo={setCabecalhoTipo}
-                cabecalhoImagem={cabecalhoImagem}
-                setCabecalhoImagem={setCabecalhoImagem}
-                cabecalhoBorder={cabecalhoBorder}
-                setCabecalhoBorder={setCabecalhoBorder}
-                cabecalhoTexto={cabecalhoTexto}
-                setCabecalhoTexto={setCabecalhoTexto}
-                // Seus novos estados globais aqui:
-                cabecalhoLayout={cabecalhoLayout}
-                setCabecalhoLayout={setCabecalhoLayout}
-                orientacao={orientacao}
-                setAlteracoesPendentes={setAlteracoesPendentes}
-              />
-
-            </div>
-
-
-            {/* Botões */}
-            <PdfActionsEditor
-              state={{
-                pdfUrl,
-                pdfModificadoUrl,
-                alteracoesPendentes,
-                carregando,
-                bloqueado: auth.alertService.isBlocked,
-              }}
-              actions={{
-                gerar: processarPdf,
-                baixar: baixarArquivoGerado,
-                limpar: () => setPdfModificadoUrl(null),
-                resetar: handleResetConfig
-              }}
-            />
-
-            {/* Seção de Histórico com Miniaturas */}
-            {/* <PdfHistoryEditor
-              pdfs={pdfs}
-              processarDownload={processarDownload}
-              removerPdf={removerPdf}
-              handleLimparTudo={handleLimparTudo}
-              comecarNovaPagina={comecarNovaPagina}
-              auth={auth}
-            /> */}
-
-            {/* Resumo das atividades(Tamanhos) */}
-            {/* <ResumoAtividade
-              resumoTamanho={resumoTamanho}
-            /> */}
-
-          </div>
-
-          {/* Coluna do Preview */}
-          <div className="w-full flex flex-col justify-center items-center" id="preview">
-            <div className="flex flex-col items-center justify-center gap-4 w-full " id="preview-column">
-
-              <div className="w-full relative flex items-center justify-center py-1">
-
-                {pdfUrl && (
-                  <>
-                    <button
-                      title="Adicionar PDF" onClick={() => document.getElementById('pdf-add')?.click()}
-                      className="absolute right-12 top-0 rounded-full p-2 px-2 bg-white text-green-500 shadow"
-                    >
-                      ➕
-                    </button>
-
-                    <input hidden id="pdf-add" type="file" accept="application/pdf" multiple
-                      onChange={(e) => {
-                        const files = [Array.from(e.target.files || [])].flat();
-
-                        if (!files.length) return;
-                        adicionarPdfAoPreview(files);
-
-                        setAlteracoesPendentes(true);
-
-                        //Permite selecionar o mesmo arquivo novamente limpando o input após a seleção
-                        e.target.value = '';
-                      }}
-                    />
-
-                    <button title="Remover PDF atual" onClick={limparPdfAtual}
-                      className="absolute right-0 top-0  rounded-full p-2 px-2 shadow  transition-all bg-white  bg-opacity-80  hover:bg-opacity-100   text-red-500" >
-                      ❌
-                    </button>
-                  </>
-                )}
-
-              </div>
-
-              {/* Componente Preview / Input de Arquivo */}
-              <div className="flex flex-col gap-2 w-full mt-4">
-                {user && (
-                  <>
-                    {/* SE NÃO HOUVER PDF: Mostra o Input Centralizado (Estilo Canvas) */}
-                    {!pdfUrl && (
-                      <div className="w-full flex flex-col items-center justify-center">
-                        <label
-                          htmlFor="pdf-upload"
-                          className="relative group w-full h-64 flex flex-col items-center justify-center text-center p-6 border-2 border-dashed border-gray-300 rounded-2xl bg-gray-50 hover:bg-gray-100 hover:border-indigo-500 cursor-pointer transition-colors"
-                        >
-                          {/* O conteúdo visual fica ao fundo */}
-                          <Upload>
-                            <p className="mb-2 text-sm md:text-xl text-gray-600">
-                              <span className="font-semibold">Clique para fazer upload !</span>
-                            </p>
-                          </Upload>
-
-                          {/* O input invisível cobre a label inteira */}
-                          <input id="pdf-upload" type="file" accept="application/pdf" multiple
-                            className="hidden"
-                            onChange={(e) => {
-                              const files = [Array.from(e.target.files || [])].flat();
-
-                              if (!files.length) return;
-                              adicionarPdfAoPreview(files);
-
-                              //Permite selecionar o mesmo arquivo novamente limpando o input após a seleção
-                              e.target.value = '';
-                            }}
-                          />
-
-                        </label>
-
-                      </div>
-                    )}
-
-                    {/* SE HOUVER PDF: Oculta o input e mostra o Container das Miniaturas com controles */}
-                    {pdfUrl && pagesConfig.length > 0 && (
-                      <div className="w-full max-h-[70vh] overflow-y-auto px-4 py-4 bg-gray-50 rounded-xl border border-gray-200 shadow-inner">
-
-                        {/* Contêiner Flex para alinhar o Grid e o Botão embaixo */}
-                        <div className="flex flex-col gap-6">
-
-                          {/* Grid de Páginas */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                            {visiblePagesConfig.map((config) => {
-                              const pageNum = config.page;
-                              return (
-                                <div
-                                  key={`${pdfUrl}-${pageNum}`}
-                                  className={`flex flex-col gap-3 p-3 bg-white rounded-xl border transition-all ${config.include
-                                    ? "border-gray-200 shadow-sm"
-                                    : "border-dashed border-gray-300 opacity-60 bg-gray-100/50"
-                                    }`}
-                                >
-                                  {/* 1. O Componente Visual do PDF */}
-                                  <div className="relative">
-                                    <PdfPageThumbnail url={pdfUrl} pageNumber={pageNum} />
-
-                                    {/* Badge indicando se está ativo */}
-                                    {!config.include && (
-                                      <div className="absolute inset-0 bg-gray-900/10 backdrop-blur-[1px] flex items-center justify-center rounded-lg pointer-events-none">
-                                        <span className="bg-gray-700 text-white text-xs font-bold px-2 py-1 rounded">
-                                          Removido do final
-                                        </span>
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  {/* 2. Painel de Configuração da Página */}
-                                  <div className="flex flex-col gap-2 text-xs bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-
-                                    {/* Checkbox: Incluir Página */}
-                                    <label className="flex items-center gap-2 font-medium text-gray-700 cursor-pointer select-none">
-                                      <input
-                                        type="checkbox"
-                                        checked={config.include}
-                                        className="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
-                                        onChange={(e) =>
-                                          updatePageConfig(pageNum, "include", e.target.checked)
-                                        }
-                                      />
-                                      Incluir no PDF final
-                                    </label>
-
-                                    {/* Controles do Cabeçalho */}
-                                    <div
-                                      className={`flex flex-col gap-2 pt-1 border-t border-gray-200/60 mt-1 transition-opacity ${!config.include ? "pointer-events-none opacity-40" : ""
-                                        }`}
-                                    >
-                                      {/* Checkbox: Ativar Cabeçalho */}
-                                      <label className="flex items-center gap-2 text-gray-600 cursor-pointer select-none">
-                                        <input
-                                          type="checkbox"
-                                          checked={config.hasHeader}
-                                          disabled={!config.include}
-                                          onChange={(e) => {
-                                            updatePageConfig(pageNum, "hasHeader", e.target.checked);
-                                            setCabecalhoAtivo(e.target.checked);
-                                            setCabecalhoModo("algumas");
-                                          }}
-                                          className="w-3.5 h-3.5 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
-                                        />
-                                        Adicionar Cabeçalho
-                                      </label>
-
-                                      {/* Botão de Editar Conteúdo */}
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setPaginaEmEdicaoTotal({ pageNumber: pageNum, url: pdfUrl })
-                                        }
-                                        className="mt-2 w-full py-1.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 
-                    font-medium rounded-lg border border-indigo-200 transition-colors text-center flex items-center justify-center gap-1"
-                                      >
-                                        📝 Editar Conteúdo
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          {/* 3. Botão para carregar mais 15 páginas */}
-                          {visibleCount < pagesConfig.length && (
-                            <div className="flex flex-col items-center justify-center gap-2 pt-4 border-t border-gray-200">
-                              <button
-                                type="button"
-                                onClick={() => setVisibleCount((prev) => prev + 15)}
-                                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm hover:shadow transition-all duration-200 flex items-center gap-2"
-                              >
-                                <span>Carregar mais 15 páginas</span>
-                                <span className="bg-indigo-500 text-indigo-100 text-xs px-2 py-0.5 rounded-full">
-                                  {visibleCount} de {pagesConfig.length}
-                                </span>
-                              </button>
-                              <p className="text-xs text-gray-400">
-                                Otimizado para evitar lentidão no seu navegador.
-                              </p>
-                            </div>
-                          )}
-
-                        </div>
-                      </div>
-                    )}
-
-                    {/* CONDIÇÃO DE DOWNLOAD / PROCESSAMENTO */}
-                    {pdfUrl && !auth.alertService.isBlocked && (
-                      <div className="flex flex-col gap-2 w-full mt-2">
-
-                        {/* BOTÃO 1: Aparece se NÃO foi processado AINDA ou se houver alterações pendentes */}
-                        {(!pdfModificadoUrl || alteracoesPendentes) && (
-                          <button
-                            onClick={processarPdf} // Sua função que dispara o axios para o back
-                            className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow transition-colors"
-                            disabled={carregando}
-                          >
-                            {carregando ? "Processando no Servidor..." : "Processar as mudanças no PDF"}
-                          </button>
-                        )}
-
-                        {/* BOTÃO 2: Só aparece se já foi processado E não há nenhuma alteração nova pendente */}
-                        {pdfModificadoUrl && !alteracoesPendentes && (
-                          <div className="flex flex-col gap-2 w-full animate-fadeIn">
-                            <button
-                              onClick={baixarArquivoGerado} // Sua função local que baixa o blob do estado
-                              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow transition-colors flex items-center justify-center gap-2"
-                            >
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                              </svg>
-                              Baixar o PDF Modificado
-                            </button>
-
-                            {/* Link auxiliar caso o usuário queira esconder o botão verde de download */}
-                            <button
-                              onClick={() => setPdfModificadoUrl(null)}
-                              className="text-xs text-gray-500 hover:text-gray-700 underline text-center"
-                            >
-                              Limpar arquivo gerado
-                            </button>
-                          </div>
-                        )}
-
-                      </div>
-                    )}
-
-                    {carregando && <FullScreenSpinner />}
-                  </>
-                )}
-
-                {/* BANNER DE BLOQUEIO */}
-                {auth.alertService.isBlocked && (
-                  <div className="bg-red-50 border-l-4 border-red-500 text-red-800 px-4 py-4 rounded shadow-sm mt-4 flex flex-col sm:flex-row items-center justify-between gap-4" role="alert">
-                    <div className="flex items-center">
-                      <svg className="w-6 h-6 text-red-500 mr-3" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                      </svg>
-                      <div>
-                        <p className="font-bold">Limite Atingido</p>
-                        <p className="text-sm opacity-90">{auth.alertService.message}</p>
-                      </div>
-                    </div>
-
-                    <button onClick={() => router.visit(route('pdf.pagamentos'))}
-                      className="w-full sm:w-auto bg-red-600 text-white font-bold px-6 py-2 rounded-lg hover:bg-red-700 transition-colors shadow-md"
-                    >
-                      Assinar Plano PRO
-                    </button>
-                  </div>
-                )}
-
-              </div>
-
-            </div>
-          </div>
-
-        </div>
-
-      </div >
-
-
-      {/* NOVO: Modal do Fabric.js para Edição Livre da Página */}
-      <Modal show={paginaEmEdicaoTotal !== null} onClose={() => setPaginaEmEdicaoTotal(null)} maxWidth="" >
-        <div className="m-0 sm:m-3 flex flex-col w-full h-[100dvh] sm:h-[90vh] max-h-[100dvh] sm:max-h-[90vh] overflow-hidden">
-          {/* Cabeçalho do Modal */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0">
-            <h3 className=" text-lg font-bold text-gray-900 text-nowrap">
-              Página {paginaEmEdicaoTotal?.pageNumber}
-            </h3>
-            {/* 🌟 BARRA DE FERRAMENTAS REPOSICIONADA NO TOPO (Horizontal) */}
-            <div className="w-full flex flex-row flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-2 bg-gray-50 p-2 rounded-lg border overflow-x-auto overscroll-x-contain">
-              {/* <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mx-2">
-                Ferramentas:
-              </span> */}
-
-              <button type="button" onClick={adicionarTextoFabric}
-                className="shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg flex items-center justify-center gap-1 shadow-sm transition-colors"
-              >
-                🔤 Texto
-              </button>
-
-              <button type="button" onClick={modoHibridoTeste ? () => setModoHibridoTeste(false) : ativarTesteHibrido}
-                className="shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg shadow-sm transition-colors"
-              >
-                {modoHibridoTeste ? "Voltar para o Original" : "🧪 Edição em Tela"}
-              </button>
-
-              {/* <button type="button" onClick={modoHibridoTeste ? () => setModoHibridoTeste(false) : ativarTesteHibrido}
-                className="py-2 px-4 bg-yellow-400 hover:bg-yellow-300  font-medium rounded-lg shadow-sm transition-colors"
-              >
-                {modoHibridoTeste ? "Voltar para o Original" : "🧪 Edição em Tela Com IA"}
-              </button> */}
-
-              {/* O Novo Botão de Borracha Simulada (Estilo Toggle) */}
-              <button type="button" onClick={alternarBorrachaSimulada}
-                className={`shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base font-medium rounded-lg flex items-center justify-center gap-1 transition-colors ${borrachaAtiva
-                  ? "bg-slate-700 hover:bg-slate-800 text-white shadow-inner"
-                  : "bg-gray-100 hover:bg-gray-200 text-gray-700"
-                  }`}
-              >
-                ✏️ {borrachaAtiva ? "Usando Borracha (Clique para parar)" : "Simular Borracha"}
-              </button>
-
-              {/* NOVO: BOTÃO DE IMAGEM */}
-              <label className="shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg  flex items-center justify-center gap-1 shadow-sm transition-colors cursor-pointer text-center">
-                🖼️ Inserir Imagem
-                <input type="file" accept="image/*" onChange={adicionarImagemFabric} className="hidden" />
-              </label>
-
-              <button type="button" onClick={alternarModoCorte}
-                className={`shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base font-medium rounded-lg flex items-center justify-center gap-1 transition-colors ${corteAtivo
-                  ? "bg-blue-600 text-white"
-                  : "bg-blue-100 hover:bg-blue-200 text-blue-700"
-                  }`}
-              >
-                ✂️ {corteAtivo ? "Recorte: Ativo" : "Recorte de Página"}
-              </button>
-
-              <button type="button" onClick={apagarObjetoSelecionado}
-                className="shrink-0 py-2 px-3 sm:px-4 text-sm sm:text-base bg-red-100 hover:bg-red-200 text-red-700 font-medium rounded-lg flex items-center justify-center gap-1 transition-colors"
-              >
-                🗑️ Apagar as criações
-              </button>
-
-            </div>
-            {/* <button
-              onClick={() => setPaginaEmEdicaoTotal(null)}
-              className="text-gray-400 hover:text-gray-600 font-bold text-xl"
-            >
-              ✕
-            </button> */}
-          </div>
-
-          {/* Área Central - Modificada para conter o Canvas e os controles ao lado */}
-          <div className="flex-1 min-h-0 overflow-auto bg-gray-100 my-2 sm:my-4 p-2 sm:p-4 flex flex-col rounded-lg border border-dashed border-gray-300">
-
-            {/* Área de visualização responsiva do PDF */}
-            <div ref={editorViewportRef} id="editor-pdf-area" className="flex-1 min-h-0 w-full overflow-auto bg-gray-100 p-2 sm:p-4 flex flex-row justify-center items-start gap-3">
-
-              {/* 🌟 BARRA LATERAL CONDICIONAL: Só aparece se a borracha estiver ativa */}
-              {borrachaAtiva && (
-                <div className="flex flex-row sm:flex-col items-center justify-center gap-2 bg-white p-2 sm:p-3 rounded-xl shadow-md border border-gray-200 self-start sm:self-center shrink-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 text-center">
-                    Tamanho
-                  </span>
-
-                  {/* Botão Aumentar */}
-                  <button type="button" onClick={() => alterarTamanhoBorracha(5)}
-                    className="w-10 h-10 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg flex items-center justify-center border shadow-sm transition-colors text-lg"
-                    title="Aumentar Borracha"
-                  >
-                    ➕
-                  </button>
-
-                  {/* Indicador do tamanho atual */}
-                  <div className="text-sm font-semibold text-gray-700 my-1 bg-slate-50 px-2 py-1 rounded border min-w-[32px] text-center">
-                    {tamanhoBorracha}px
-                  </div>
-
-                  {/* Botão Diminuir */}
-                  <button type="button" onClick={() => alterarTamanhoBorracha(-5)}
-                    className="w-10 h-10 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg flex items-center justify-center border shadow-sm transition-colors text-lg"
-                    title="Diminuir Borracha"
-                  >
-                    ➖
-                  </button>
-                </div>
-              )}
-
-              {/* Canvas do PDF */}
-              <div
-                key={paginaEmEdicaoTotal?.pageNumber || 'vazio'}
-                className="relative bg-white shadow-lg rounded border border-red-500 shrink-0 mx-auto"
-                style={{
-                  width: editorCanvasSize.width || 'auto',
-                  height: editorCanvasSize.height || 'auto',
-                  maxWidth: '100%',
-                }}
-              >
-                {/* O Canvas do Fabric continua aqui embaixo funcionando como imagem de fundo */}
-                <canvas id="fabric-lousa" />
-
-                {/* 🌟 CAMADA DE TESTE: Só aparece se você clicar no botão de teste */}
-                {modoHibridoTeste && (
-                  <div
-                    className="absolute top-0 left-0 pointer-events-none z-50"
-                    style={{
-                      width: fabricCanvasRef.current?.width || 0,
-                      height: fabricCanvasRef.current?.height || 0,
-                      transform: `scale(${editorCanvasSize.scale || 1})`,
-                      transformOrigin: 'top left',
-                    }}
-                  >
-                    {textosHtmlTeste.map((txt) => {
-                      const leftAjustado = txt.left - 1;
-                      const topAjustado = txt.top - 1;
-
-                      return (
-                        <div key={txt.id} contentEditable
-                          suppressContentEditableWarning // Evita avisos do React no console ao usar contentEditable
-                          onBlur={(e) => atualizarTextoHtmlTeste(txt.id, e.target.innerText)}
-                          // bg-white garante a cobertura do texto original de fundo
-                          className="absolute bg-white text-black outline-none hover:bg-[#f0f4ff] focus:bg-white focus:ring-1 focus:ring-blue-500 pointer-events-auto whitespace-nowrap min-w-[5px]"
-                          style={{
-                            left: `${leftAjustado}px`,
-                            top: `${topAjustado}px`,
-                            minWidth: `${txt.width}px`,    // Força a largura comece exata do retângulo original, mas cresça
-                            height: `${txt.height}px`,
-                            fontSize: `${txt.fontSize}px`,
-                            fontFamily: txt.fontFamily,
-                            lineHeight: '1.15',
-                            padding: '0px 2px',
-                            margin: '0px',
-                            border: 'none',
-                            boxSizing: 'border-box',
-                            display: 'inline-block',
-                            whiteSpace: txt.justificar ? 'pre-wrap' : 'pre',
-                            // overflow: 'hidden',                          
-                            textAlign: txt.justificar ? 'justify' : 'left',
-                            textAlignLast: txt.justificar ? 'justify' : 'left',
-                            textJustify: 'inter-character',
-                            letterSpacing:
-                              txt.proporcaoMaiusculas > 0.95
-                                ? `${-(txt.fontSize / 260).toFixed(3)}em`
-                                : txt.width < 250 && txt.letras < 30
-                                  ? "0"
-                                  : txt.densidade < 0.17
-                                    ? "-0.05em"
-                                    : txt.densidade < 0.18
-                                      ? "-0.04em"
-                                      : txt.densidade < 0.19
-                                        ? "-0.03em"
-                                        : "-0.02em",
-                          }}
-                        >
-                          {txt.texto}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-            </div>
-
-          </div>
-
-
-          {/* Rodapé do Modal */}
-          <div className="flex flex-col sm:flex-row justify-between gap-2 sm:gap-3 pt-3 sm:pt-4 border-t mt-2 sm:mt-auto shrink-0">
-            <button
-              onClick={() => setPaginaEmEdicaoTotal(null)}
-              className="w-full sm:w-auto px-4 py-3 sm:py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium rounded-lg transition-colors"
-            >
-              Voltar sem salvar
-            </button>
-
-            <div className="flex flex-col sm:flex-row gap-2">
-              <button
-                onClick={aplicarEdicaoATodasAsPaginas}
-                className="w-full sm:w-auto px-3 sm:px-4 py-3 sm:py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-medium rounded-lg transition-colors"
-              >
-                Salvar em Todas as Páginas
-              </button>
-
-              <button
-                onClick={salvarEdicaoPaginaAtual}
-                className="w-full sm:w-auto px-3 sm:px-4 py-3 sm:py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-bold rounded-lg transition-colors"
-              >
-                Salvar nesta Página
-              </button>
-            </div>
-          </div>
-        </div>
-      </Modal>
-
-
-      <Footer ano={2025} />
-    </>
-  )
+  // return (
+  //   <>
+  //     <Head title="Editor de Pdf" />
+  //     {/* <div class="xs:bg-blue-700  sm:bg-gray-900  md:bg-red-600  lg:bg-blue-600 h-6 mx-8"></div> */}
+
+  //     <div className="container mx-auto px-4">
+
+  //       <div className="flex flex-col lg:flex-row items-start gap-4 min-h-screen">
+       
+  //         {/* Coluna do Preview */}
+  //         <div className="w-full flex flex-col justify-center items-center" id="preview">
+  //           <div className="flex flex-col items-center justify-center gap-4 w-full " id="preview-column">
+
+  //             <div className="w-full relative flex items-center justify-center py-1">
+
+  //               {pdfUrl && (
+  //                 <>
+  //                   <button
+  //                     title="Adicionar PDF" onClick={() => document.getElementById('pdf-add')?.click()}
+  //                     className="absolute right-12 top-0 rounded-full p-2 px-2 bg-white text-green-500 shadow"
+  //                   >
+  //                     ➕
+  //                   </button>
+
+  //                   <input hidden id="pdf-add" type="file" accept="application/pdf" multiple
+  //                     onChange={(e) => {
+  //                       const files = [Array.from(e.target.files || [])].flat();
+
+  //                       if (!files.length) return;
+  //                       adicionarPdfAoPreview(files);
+
+  //                       setAlteracoesPendentes(true);
+
+  //                       //Permite selecionar o mesmo arquivo novamente limpando o input após a seleção
+  //                       e.target.value = '';
+  //                     }}
+  //                   />
+
+  //                   <button title="Remover PDF atual" onClick={limparPdfAtual}
+  //                     className="absolute right-0 top-0  rounded-full p-2 px-2 shadow  transition-all bg-white  bg-opacity-80  hover:bg-opacity-100   text-red-500" >
+  //                     ❌
+  //                   </button>
+  //                 </>
+  //               )}
+
+  //             </div>
+
+  //             {/* Componente Preview / Input de Arquivo */}
+  //             <div className="flex flex-col gap-2 w-full mt-4">
+  //               {user && (
+  //                 <>
+  //                   {/* SE NÃO HOUVER PDF: Mostra o Input Centralizado (Estilo Canvas) */}
+  //                   {!pdfUrl && (
+  //                     <div className="w-full flex flex-col items-center justify-center">
+  //                       <label
+  //                         htmlFor="pdf-upload"
+  //                         className="relative group w-full h-64 flex flex-col items-center justify-center text-center p-6 border-2 border-dashed border-gray-300 rounded-2xl bg-gray-50 hover:bg-gray-100 hover:border-indigo-500 cursor-pointer transition-colors"
+  //                       >
+  //                         {/* O conteúdo visual fica ao fundo */}
+  //                         <Upload>
+  //                           <p className="mb-2 text-sm md:text-xl text-gray-600">
+  //                             <span className="font-semibold">Clique para fazer upload !</span>
+  //                           </p>
+  //                         </Upload>
+
+  //                         {/* O input invisível cobre a label inteira */}
+  //                         <input id="pdf-upload" type="file" accept="application/pdf,image/*" multiple
+  //                           className="hidden"
+
+  //                           onChange={(e) => {
+  //                             const files = Array.from(e.target.files || []);
+
+  //                             if (!files.length) return;
+
+  //                             verificarTipoArquivo(files, {
+  //                               adicionarPdfAoPreview,
+
+  //                               processarImagem: async (file) => {
+  //                                 try {
+  //                                   const imagem = await processarImagem(file);
+
+  //                                   setImagensPreview((prev) => [
+  //                                     ...prev,
+  //                                     imagem,
+  //                                   ]);
+  //                                 } catch (error) {
+  //                                   console.error('Erro ao processar imagem:', error);
+
+  //                                   setErroPdf(error.message);
+  //                                 }
+  //                               },
+
+  //                               arquivoInvalido: (file) => {
+  //                                 console.warn('Arquivo inválido:', file.name);
+
+  //                                 setErroPdf(
+  //                                   `O arquivo ${file.name} não é um PDF ou uma imagem válida.`
+  //                                 );
+  //                               },
+  //                             });
+
+  //                             e.target.value = '';
+  //                           }}
+  //                         />
+
+  //                       </label>
+
+  //                     </div>
+  //                   )}
+                  
+
+  //                   {/* Preview das imagens carregadas */}
+  //                   {imagensPreview.length > 0 && (
+  //                     <div className="w-full max-h-[70vh] overflow-y-auto px-4 py-4 bg-gray-50 rounded-xl border border-gray-200 shadow-inner mt-4">
+
+  //                       <div className="flex flex-col gap-4">
+
+  //                         {/* Cabeçalho do preview */}
+  //                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
+
+  //                           <div>
+  //                             <h3 className="text-sm font-semibold text-gray-700">
+  //                               Imagens carregadas
+  //                             </h3>
+
+  //                             <p className="text-xs text-gray-500 mt-1">
+  //                               {imagensPreview.length} imagem(ns) no preview
+  //                             </p>
+  //                           </div>
+
+  //                           <div className="flex flex-wrap items-center gap-2">
+
+  //                             {/* Adicionar mais imagens */}
+  //                             <button
+  //                               type="button"
+  //                               title="Adicionar mais imagens"
+  //                               onClick={() => document.getElementById('pdf-upload')?.click()}
+  //                               className="inline-flex items-center gap-2 rounded-lg border border-purple-200
+  //       bg-white px-3 py-2 text-xs font-medium text-purple-700
+  //       shadow-sm transition hover:bg-purple-50 hover:border-purple-300"
+  //                             >
+  //                               <span className="text-base">➕</span>
+  //                               Adicionar imagens
+  //                             </button>
+
+  //                             {/* Remover todas */}
+  //                             <button
+  //                               type="button"
+  //                               onClick={() => {
+  //                                 imagensPreview.forEach((imagem) => {
+  //                                   URL.revokeObjectURL(imagem.url);
+  //                                 });
+
+  //                                 setImagensPreview([]);
+  //                               }}
+  //                               className="inline-flex items-center gap-2 rounded-lg border border-red-200
+  //               bg-white px-3 py-2 text-xs font-medium text-red-600
+  //               shadow-sm transition hover:bg-red-50 hover:border-red-300"
+  //                             >
+  //                               <span className="text-base">🗑️</span>
+  //                               Remover todas
+  //                             </button>
+
+  //                           </div>
+  //                         </div>
+
+  //                         {/* Grid de imagens */}
+  //                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+
+  //                           {imagensPreview.map((imagem) => (
+  //                             <div
+  //                               key={imagem.id}
+  //                               className="flex flex-col gap-3 p-3 bg-white rounded-xl border border-gray-200 shadow-sm"
+  //                             >
+
+  //                               {/* Área visual da imagem */}
+  //                               <div className="relative flex items-center justify-center bg-gray-50 rounded-lg border border-gray-100 min-h-[220px] p-2">
+
+  //                                 <img
+  //                                   src={imagem.url}
+  //                                   alt={imagem.nome}
+  //                                   className="w-full h-auto rounded-md"
+  //                                   style={{
+  //                                     maxHeight: '350px',
+  //                                     objectFit: 'contain',
+  //                                   }}
+  //                                 />
+
+  //                                 {/* Botão remover */}
+  //                                 <button
+  //                                   type="button"
+  //                                   title="Remover imagem"
+  //                                   onClick={() => {
+  //                                     URL.revokeObjectURL(imagem.url);
+
+  //                                     setImagensPreview((prev) =>
+  //                                       prev.filter(
+  //                                         (item) => item.id !== imagem.id
+  //                                       )
+  //                                     );
+  //                                   }}
+  //                                   className="absolute top-2 right-2 rounded-full p-2 bg-white/90 text-red-500 shadow hover:bg-white transition-colors"
+  //                                 >
+  //                                   ❌
+  //                                 </button>
+  //                               </div>
+
+  //                               {/* Informações da imagem */}
+  //                               <div className="flex flex-col gap-1">
+
+  //                                 <p
+  //                                   className="text-sm font-medium text-gray-700 truncate"
+  //                                   title={imagem.nome}
+  //                                 >
+  //                                   {imagem.nome}
+  //                                 </p>
+
+  //                                 <p className="text-xs text-gray-400">
+  //                                   {imagem.largura} × {imagem.altura} px
+  //                                 </p>
+
+  //                                 <p className="text-xs text-gray-400">
+  //                                   {(imagem.tamanho / 1024).toFixed(1)} KB
+  //                                 </p>
+
+  //                               </div>
+
+  //                             </div>
+  //                           ))}
+
+  //                         </div>
+
+  //                       </div>
+  //                     </div>
+  //                   )}
+
+  //                   {/* Preview independente da montagem */}
+  //                   {imagensPreview.length > 0 && (
+  //                     <MontagemImagens
+  //                       imagens={imagensPreview}
+  //                       onChange={setConfigMontagem}
+  //                     />
+  //                   )}
+
+  //                   {/* Botão para gerar o PDF da montagem */}
+  //                   {configMontagem?.selecionadas?.length > 0 && (
+  //                     <button
+  //                       type="button"
+  //                       onClick={async () => {
+  //                         try {
+  //                           await baixarPdfMontagem({
+  //                             imagens: imagensPreview,
+  //                             config: configMontagem,
+  //                             margemMm: 5,
+  //                           });
+  //                         } catch (error) {
+  //                           console.error('Erro ao gerar PDF:', error);
+  //                           setErroPdf(error.message);
+  //                         }
+  //                       }}
+  //                     >
+  //                       Gerar PDF
+  //                     </button>
+  //                   )}
+
+
+  //                   {/* CONDIÇÃO DE DOWNLOAD / PROCESSAMENTO */}
+  //                   {pdfUrl && !auth.alertService.isBlocked && (
+  //                     <div className="flex flex-col gap-2 w-full mt-2">
+
+  //                       {/* BOTÃO 1: Aparece se NÃO foi processado AINDA ou se houver alterações pendentes */}
+  //                       {(!pdfModificadoUrl || alteracoesPendentes) && (
+  //                         <button
+  //                           onClick={processarPdf} // Sua função que dispara o axios para o back
+  //                           className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow transition-colors"
+  //                           disabled={carregando}
+  //                         >
+  //                           {carregando ? "Processando no Servidor..." : "Processar as mudanças no PDF"}
+  //                         </button>
+  //                       )}
+
+  //                       {/* BOTÃO 2: Só aparece se já foi processado E não há nenhuma alteração nova pendente */}
+  //                       {pdfModificadoUrl && !alteracoesPendentes && (
+  //                         <div className="flex flex-col gap-2 w-full animate-fadeIn">
+  //                           <button
+  //                             onClick={baixarArquivoGerado} // Sua função local que baixa o blob do estado
+  //                             className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow transition-colors flex items-center justify-center gap-2"
+  //                           >
+  //                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  //                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+  //                             </svg>
+  //                             Baixar o PDF Modificado
+  //                           </button>
+
+  //                           {/* Link auxiliar caso o usuário queira esconder o botão verde de download */}
+  //                           <button
+  //                             onClick={() => setPdfModificadoUrl(null)}
+  //                             className="text-xs text-gray-500 hover:text-gray-700 underline text-center"
+  //                           >
+  //                             Limpar arquivo gerado
+  //                           </button>
+  //                         </div>
+  //                       )}
+
+  //                     </div>
+  //                   )}
+
+  //                   {carregando && <FullScreenSpinner />}
+  //                 </>
+  //               )}
+
+  //               {/* BANNER DE BLOQUEIO */}
+  //               {auth.alertService.isBlocked && (
+  //                 <div className="bg-red-50 border-l-4 border-red-500 text-red-800 px-4 py-4 rounded shadow-sm mt-4 flex flex-col sm:flex-row items-center justify-between gap-4" role="alert">
+  //                   <div className="flex items-center">
+  //                     <svg className="w-6 h-6 text-red-500 mr-3" fill="currentColor" viewBox="0 0 20 20">
+  //                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+  //                     </svg>
+  //                     <div>
+  //                       <p className="font-bold">Limite Atingido</p>
+  //                       <p className="text-sm opacity-90">{auth.alertService.message}</p>
+  //                     </div>
+  //                   </div>
+
+  //                   <button onClick={() => router.visit(route('pdf.pagamentos'))}
+  //                     className="w-full sm:w-auto bg-red-600 text-white font-bold px-6 py-2 rounded-lg hover:bg-red-700 transition-colors shadow-md"
+  //                   >
+  //                     Assinar Plano PRO
+  //                   </button>
+  //                 </div>
+  //               )}
+
+  //             </div>
+
+  //           </div>
+  //         </div>
+
+  //       </div>
+
+  //     </div >
+
+  //     <Footer ano={2025} />
+  //   </>
+  // )
+
+
 }
 
 /**
@@ -1991,13 +1698,13 @@ export default function EditorPdf() {
  * Repare que passamos o header (que era usado anteriormente) para o AuthenticatedLayout.
  */
 EditorPdf.layout = page => (
-    <AuthenticatedLayout
-        // header={
-        //     <h2 className="text-xl font-semibold leading-tight text-gray-800">
-        //         Bem-vindo ao PDF Digital Fácil!
-        //     </h2>
-        // }
-    >
-        {page}
-    </AuthenticatedLayout>
+  <AuthenticatedLayout
+  // header={
+  //     <h2 className="text-xl font-semibold leading-tight text-gray-800">
+  //         Bem-vindo ao PDF Digital Fácil!
+  //     </h2>
+  // }
+  >
+    {page}
+  </AuthenticatedLayout>
 );
