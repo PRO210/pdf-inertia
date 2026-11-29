@@ -122,8 +122,6 @@ class PdfEditorController extends Controller
         }
     }
 
-    //
-
 
     public function processarPdfParaFabric(Request $request)
     {
@@ -199,7 +197,6 @@ class PdfEditorController extends Controller
             return response()->json(['error' => 'Erro interno do servidor: ' . $e->getMessage()], 500);
         }
     }
-
 
 
     public function analisar(Request $request)

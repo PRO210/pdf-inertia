@@ -11,20 +11,14 @@ import FullScreenSpinner from '@/Components/FullScreenSpinner'
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useMensagens } from '@/Hooks/useMensagens'
 import { useLimpezaDados } from '@/Hooks/useLimpezaDados'
-import ResumoAtividade from '@/Components/PdfEditor/ResumoAtividade'
 import PdfPageThumbnail from '@/Components/EditorPdf/PdfPageThumbnail'
 import PdfHeaderConfig from '@/Components/EditorPdf/PdfHeaderConfig'
 import Modal from '@/Components/Modal';
-import PdfHistoryEditor from '@/Components/EditorPdf/PdfHistoryEditor'
 import PdfActionsEditor from '@/Components/EditorPdf/PdfActionsEditor'
 import { useDownloadPdf } from '@/Hooks/useDownloadPdf'
 import Upload from '@/Components/svgs/Upload'
-import * as fabric from 'fabric';
 import { obterFontesPdf } from '@/Services/PdfFonteNomeService'
-
-fabric.FabricObject.customProperties.push('originalBounds');
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min-iDqQPrd3.js';
+import useFabricEditor from './Partials/useFabricEditor'
 
 
 export default function EditorPdf() {
@@ -63,36 +57,11 @@ export default function EditorPdf() {
   // Um objeto onde a CHAVE é o número da página (ex: "2") e o VALOR é o JSON completo do Fabric.js para aquela página.
   // Usamos string JSON para facilitar o armazenamento e o envio para o backend.
   const [edicoesFabricPaginas, setEdicoesFabricPaginas] = useState({}); // Ex: { "1": "{}", "2": '{"objects":[...]}' }
-  // NOVO: Referência para controlar o ciclo de vida do Canvas do Fabric.js
-  const fabricCanvasRef = useRef(null);
-  const editorViewportRef = useRef(null);
-  const [editorCanvasSize, setEditorCanvasSize] = useState({ width: 0, height: 0, scale: 1 });
-
-  // Estado para controlar se a "borracha"
-  const [borrachaAtiva, setBorrachaAtiva] = useState(false);
-  const [tamanhoBorracha, setTamanhoBorracha] = useState(20);
 
   // 1. Estado para controlar quantas páginas exibir (começa com 15)
   const [visibleCount, setVisibleCount] = useState(15);
   // 2. Criamos uma lista cortada contendo apenas as páginas que devem aparecer no momento
   const visiblePagesConfig = pagesConfig.slice(0, visibleCount);
-
-  // =========================
-  // Ferramenta de Corte
-  // =========================
-  const [corteAtivo, setCorteAtivo] = useState(false);
-
-  const corteAtivoRef = useRef(false);
-  // Área selecionada da página
-  const [cropArea, setCropArea] = useState(null);
-  // Retângulo desenhado no Fabric
-  const cropRectRef = useRef(null);
-
-  // será usada na próxima etapa
-  const cropOverlayRef = useRef(null);
-  const isDrawingCropRef = useRef(false);
-  const cropStartRef = useRef({ x: 0, y: 0 });
-
 
   const [showMobileList, setShowMobileList] = useState(false);
   const [totalPages, setTotalPages] = useState(0);
@@ -106,7 +75,6 @@ export default function EditorPdf() {
 
   const [imagens, setImagens] = useState([]);
   const [repeatBorder, setBorder] = useState("none");
-
 
   const [cabecalhoAtivo, setCabecalhoAtivo] = useLocalStorage("cabecalhoAtivo", false);
   const [cabecalhoBorder, setCabecalhoBorder] = useLocalStorage("cabecalhoBorder", false);
@@ -157,6 +125,8 @@ export default function EditorPdf() {
     if (!arquivosRaw) return;
 
     console.log('==============Entrei no processarPdf================');
+
+    const configs = getFinalPagesConfig();
 
     try {
 
@@ -211,6 +181,8 @@ export default function EditorPdf() {
       //   });
       // });
       // console.log("=============================================");
+        
+      console.log('======================================');
 
       const response = await axios.post(route('gerar.pdf.canvas'), formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -259,7 +231,6 @@ export default function EditorPdf() {
   const handleResetConfig = () => {
     resetarConfiguracoesGeral(resetarConfiguracoes);
   };
-
   //
   //
   useEffect(() => {
@@ -315,6 +286,47 @@ export default function EditorPdf() {
       setAlteracoesPendentes(true);
     }
   };
+
+  //Fabric js responsável pela edição do pdf 
+  const {
+    fabricCanvasRef,
+    editorViewportRef,
+    editorCanvasSize,
+
+    borrachaAtiva,
+    tamanhoBorracha,
+
+    corteAtivo,
+    cropArea,
+
+    limparCorte,
+    salvarEdicaoPaginaAtual,
+    aplicarEdicaoATodasAsPaginas,
+
+    adicionarTextoFabric,
+    apagarObjetoSelecionado,
+
+    alternarBorrachaSimulada,
+    alterarTamanhoBorracha,
+
+    adicionarImagemFabric,
+    alternarModoCorte,
+
+  } = useFabricEditor({
+    paginaEmEdicaoTotal,
+    edicoesFabricPaginas,
+    pagesConfig,
+
+    updatePageConfig,
+    setPagesConfig,
+    setEdicoesFabricPaginas,
+    setAlteracoesPendentes,
+    setPaginaEmEdicaoTotal,
+
+    textosHtmlTeste,
+    setTextosHtmlTeste,
+    setModoHibridoTeste,
+  });
 
   useEffect(() => {
     setPagesConfig((prev) =>
@@ -468,708 +480,7 @@ export default function EditorPdf() {
     }));
   };
 
-
-  // NOVO: Função para obter as coordenadas do retângulo de corte em porcentagem
-  const obterCoordenadasCorte = () => {
-    const canvas = fabricCanvasRef.current;
-    const retangulo = cropRectRef.current;
-
-    if (!canvas || !retangulo) return null;
-
-    // Dimensões atuais da área de desenho
-    const larguraCanvas = canvas.width;
-    const alturaCanvas = canvas.height;
-
-    // Posição e tamanho corrigidos pela escala do Fabric caso o usuário redimensione
-    const x = retangulo.left;
-    const y = retangulo.top;
-    const largura = retangulo.width * (retangulo.scaleX || 1);
-    const altura = retangulo.height * (retangulo.scaleY || 1);
-
-    return {
-      xPercent: (x / larguraCanvas) * 100,
-      yPercent: (y / alturaCanvas) * 100,
-      widthPercent: (largura / larguraCanvas) * 100,
-      heightPercent: (altura / alturaCanvas) * 100
-    };
-  };
-
-
-  // Ação 1: Salva o estado atual do canvas APENAS para a página ativa
-  const salvarEdicaoPaginaAtual = () => {
-    const canvas = fabricCanvasRef.current;
-    if (!canvas || !paginaEmEdicaoTotal) return;
-
-    // 1. Filtra apenas os textos que foram modificados pelo usuário
-    const textosModificados = textosHtmlTeste.filter(
-      (itemHtml) => itemHtml.texto.trim() !== itemHtml.textoOriginal.trim()
-    );
-
-    setTextosHtmlTeste([]);
-    setModoHibridoTeste(false);
-
-    // 2. Adiciona os modificados ao Canvas com propriedades corrigidas
-    textosModificados.forEach((itemHtml) => {
-      // Calculamos o comprimento estimado do novo texto para expandir a caixa dinamicamente
-      const fatorLarguraLetra = itemHtml.fontSize * 0.6; // Estimativa média de pixels por caractere
-      const larguraEstimadaNovoTexto = itemHtml.texto.length * fatorLarguraLetra;
-
-      // A largura final será o maior valor entre a largura original e o tamanho do novo texto digitado
-      const larguraDinamica = Math.max(itemHtml.width, larguraEstimadaNovoTexto, 150);
-
-      const textoFabric = new fabric.Textbox(itemHtml.texto, {
-        left: itemHtml.left - 3,
-        // Ajuste no eixo Y para compensar a diferença de altura da linha (baseline) do PDF.js para o Fabric
-        top: itemHtml.top + (itemHtml.fontSize * 0.1),
-        width: larguraDinamica,           // Define a largura dinâmica para o texto não quebrar linha sozinho
-        fontSize: itemHtml.fontSize,      // Usa o tamanho real do PDF
-        fontFamily: itemHtml.fontFamily,  // Usa a fonte real (ex: g_d3_f1)
-        fill: '#000000',
-
-        // >>> ADICIONE ESTA LINHA AQUI <<<
-        textBackgroundColor: '#ffffff',// Cor preta padrão
-
-        // Mantém a estilização IDÊNTICA ao seu 'adicionarTextoFabric' que já funciona bem:
-        borderColor: '#6366f1',
-        cornerColor: '#6366f1',
-        cornerSize: 8,
-        transparentCorners: false,
-        selectable: true,
-        evented: true,
-
-        // Configurações extras de comportamento de texto do Fabric v7
-        originX: 'left',
-        originY: 'top',
-
-        // Zera o preenchimento interno do bloco para alinhar perfeitamente com a caixa HTML original
-        padding: 0,
-
-        splitByGrapheme: false, // Evita quebrar palavras no meio de sílabas ao redimensionar
-
-      });
-
-      //
-      textoFabric.originalBounds = {
-        left: itemHtml.left,
-        top: itemHtml.top,
-        width: itemHtml.width,
-        height: itemHtml.height
-      };
-
-      canvas.add(textoFabric);
-
-    });
-
-    // 3. Exporta o canvas limpo com os dados estruturados no formato que o PHP.
-    // No Fabric v7, canvas.toJSON() exporta os objetos adicionados de forma limpa
-    // const jsonDados = canvas.toJSON();
-    const jsonDados = canvas.toJSON(['stroke', 'strokeWidth', 'color', 'width', 'selectable', 'evented', 'textBackgroundColor', 'originalBounds']);
-
-    setEdicoesFabricPaginas((prev) => ({
-      ...prev,
-      [paginaEmEdicaoTotal.pageNumber]: JSON.stringify(jsonDados),
-    }));
-
-    // console.log("Edição salva para a página", paginaEmEdicaoTotal.pageNumber, ":", jsonDados);
-
-    setAlteracoesPendentes(true);
-    setPaginaEmEdicaoTotal(null); // Fecha o modal após salvar
-    setBorrachaAtiva(false); // Garante que a borracha seja desativada ao salvar
-
-    // Limpa os estados temporários do modo híbrido
-    setTextosHtmlTeste([]);
-    setModoHibridoTeste(false);
-
-  };
-
-  // Ação 2: Replica o design atual do canvas para TODAS as páginas do documento
-  const aplicarEdicaoATodasAsPaginas = () => {
-
-    const canvas = fabricCanvasRef.current;
-    if (!canvas || !paginaEmEdicaoTotal) return;
-
-    const dadosCorte = obterCoordenadasCorte();
-
-    const jsonDados = canvas.toJSON([
-      'stroke',
-      'strokeWidth',
-      'color',
-      'width',
-      'selectable',
-      'evented'
-    ]);
-
-    const jsonString = JSON.stringify(jsonDados);
-
-    const novasEdicoes = {};
-
-    pagesConfig.forEach(config => {
-      novasEdicoes[config.page] = jsonString;
-    });
-
-    setEdicoesFabricPaginas(novasEdicoes);
-
-    // Replica o corte para todas as páginas
-    if (dadosCorte) {
-      setPagesConfig(prev =>
-        prev.map(page => ({
-          ...page,
-          corte: dadosCorte
-        }))
-      );
-    }
-
-    setAlteracoesPendentes(true);
-    setPaginaEmEdicaoTotal(null);
-    setBorrachaAtiva(false);
-
-    // Limpa os estados do teste híbrido para a próxima página
-    setTextosHtmlTeste([]);
-    setModoHibridoTeste(false);
-
-  };
-
-  // Função para adicionar uma caixa de texto inteligente (Textbox) na tela
-  const adicionarTextoFabric = () => {
-    const canvas = fabricCanvasRef.current;
-    if (!canvas) return;
-
-    const texto = new fabric.Textbox('Clique duas vezes para editar', {
-      left: 150,
-      top: 10,
-      width: 300,
-      fontSize: 20,
-      fontFamily: 'Arial',
-      fill: '#000000', // Cor preta padrão
-      borderColor: '#6366f1', // Borda roxa de seleção estilizada
-      cornerColor: '#6366f1',
-      cornerSize: 8,
-      transparentCorners: false,
-    });
-
-    canvas.add(texto);
-    canvas.setActiveObject(texto); // Já deixa o texto selecionado para o usuário
-    canvas.renderAll();
-  };
-
-
-  // Função para apagar o objeto que estiver selecionado atualmente no Canvas
-  const apagarObjetoSelecionado = () => {
-    if (!fabricCanvasRef.current) return;
-    const canvas = fabricCanvasRef.current;
-
-    // Desliga a borracha se ela estiver ativa
-    if (borrachaAtiva) {
-      canvas.isDrawingMode = false;
-      setBorrachaAtiva(false);
-    }
-
-    // 1. Pega o objeto que está selecionado agora
-    const objetoAtivo = canvas.getActiveObject();
-
-    if (!objetoAtivo) return; // Se não tem nada selecionado, não faz nada
-
-    // 2. CHECAGEM CRÍTICA: O objeto selecionado é o retângulo de corte?
-    if (cropRectRef.current && objetoAtivo === cropRectRef.current) {
-      // Se for o corte, chama a função que limpa a estrutura do corte por completo
-      limparCorte();
-    } else {
-      // Se for qualquer outro objeto (texto, desenho, forma, etc.), apenas remove do canvas
-      canvas.remove(objetoAtivo);
-
-      // Se o objeto deletado fazia parte de uma seleção múltipla (ActiveSelection)
-      if (objetoAtivo.type === 'activeSelection') {
-        objetoAtivo.forEachObject((obj) => canvas.remove(obj));
-      }
-    }
-
-    // 3. Desmarca a seleção e atualiza a tela
-    canvas.discardActiveObject();
-    canvas.requestRenderAll();
-  };
-
   //
-  const alternarBorrachaSimulada = () => {
-    if (!fabricCanvasRef.current) return;
-    const canvas = fabricCanvasRef.current;
-
-    // Inverte o estado atual do botão
-    const novoEstado = !borrachaAtiva;
-    setBorrachaAtiva(novoEstado);
-
-    if (novoEstado) {
-      // 1. Ativa o modo de desenho livre do Fabric.js
-      canvas.isDrawingMode = true;
-
-      // 2. Cria o pincel de desenho padrão (PencilBrush)
-      const pincel = new fabric.PencilBrush(canvas);
-      pincel.color = '#FFFFFF'; // Força a cor branca para cobrir o PDF
-      pincel.width = tamanhoBorracha;
-
-      // 3. Define as extremidades para um acabamento arredondado e suave
-      pincel.strokeLineCap = 'round';
-      pincel.strokeLineJoin = 'round';
-
-      canvas.freeDrawingBrush = pincel;
-      // canvas.defaultCursor = 'crosshair';
-
-      //  Aplica o cursor com borda vermelha
-      atualizarCursorBorracha(tamanhoBorracha);
-
-      console.log("Modo borracha simulada (Whitewash) ativado.");
-    } else {
-      // Desativa o desenho livre e volta para o modo de seleção normal
-      canvas.isDrawingMode = false;
-
-      restaurarCursorPadrao();
-
-      console.log("Modo borracha desativado.");
-    }
-  };
-
-  // Atualiza o tamanho em tempo real enquanto desenha
-  const alterarTamanhoBorracha = (quantidade) => {
-    const novoTamanho = Math.max(2, tamanhoBorracha + quantidade);
-    setTamanhoBorracha(novoTamanho);
-
-    if (fabricCanvasRef.current && fabricCanvasRef.current.isDrawingMode) {
-      if (fabricCanvasRef.current.freeDrawingBrush) {
-        fabricCanvasRef.current.freeDrawingBrush.width = novoTamanho;
-      }
-      // Atualiza o tamanho da borda vermelha do cursor instantaneamente
-      atualizarCursorBorracha(novoTamanho);
-    }
-  };
-
-  //Altera o mouse para ficar mais visível a borracha
-  const atualizarCursorBorracha = (tamanho) => {
-    if (!fabricCanvasRef.current) return;
-    const canvas = fabricCanvasRef.current;
-
-    // 1. LIMITADOR CRÍTICO: Navegadores travam/ignoram cursores maiores que 128px.
-    // Se a borracha for gigante, o cursor visual trava em 96px para continuar funcionando.
-    const tamanhoCursorVisual = Math.min(tamanho, 96);
-
-    const cursorCanvas = document.createElement("canvas");
-    const padding = 4;
-    cursorCanvas.width = tamanhoCursorVisual + padding;
-    cursorCanvas.height = tamanhoCursorVisual + padding;
-
-    const ctx = cursorCanvas.getContext("2d");
-    if (ctx) {
-      const raio = tamanhoCursorVisual / 2;
-      const centro = (tamanhoCursorVisual + padding) / 2;
-
-      ctx.beginPath();
-      ctx.arc(centro, centro, raio, 0, 2 * Math.PI);
-      ctx.strokeStyle = "red";
-      ctx.lineWidth = 2; // Aumentei um pouco para destacar bem no PDF
-      ctx.stroke();
-    }
-
-    const cursorUrl = cursorCanvas.toDataURL("image/png");
-    const centroCursor = (tamanhoCursorVisual + padding) / 2;
-
-    const estiloCursor = `url(${cursorUrl}) ${centroCursor} ${centroCursor}, crosshair`;
-
-    // 2. FORÇAR NO FABRIC V7:
-    // Altera a propriedade padrão do Fabric
-    canvas.defaultCursor = estiloCursor;
-    canvas.hoverCursor = estiloCursor;
-    canvas.moveCursor = estiloCursor;
-    canvas.freeDrawingCursor = estiloCursor;
-
-    // Força a aplicação direta no elemento HTML superior onde o mouse realmente interage
-    if (canvas.upperCanvasEl) {
-      canvas.upperCanvasEl.style.cursor = estiloCursor;
-    }
-  };
-  
-  //
-  const restaurarCursorPadrao = () => {
-    const canvas = fabricCanvasRef.current;
-    if (!canvas) return;
-
-    canvas.defaultCursor = 'default';
-    canvas.hoverCursor = 'move';
-    canvas.moveCursor = 'move';
-    canvas.freeDrawingCursor = 'crosshair';
-
-    if (canvas.upperCanvasEl) {
-      canvas.upperCanvasEl.style.cursor = 'default';
-    }
-
-    canvas.requestRenderAll();
-  };
-  //
-  //
-  const adicionarImagemFabric = (e) => {
-    const arquivo = e.target.files[0];
-    if (!arquivo || !fabricCanvasRef.current) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const imgNativa = new Image();
-      imgNativa.onload = () => {
-        // Instancia o FabricImage adequado para o Fabric v7
-        const fabricImg = new fabric.FabricImage(imgNativa, {
-          left: 100,
-          top: 100,
-          // Redimensiona um pouco se a imagem for gigante para não quebrar a tela
-          scaleX: imgNativa.width > 300 ? 300 / imgNativa.width : 1,
-          scaleY: imgNativa.width > 300 ? 300 / imgNativa.width : 1,
-        });
-
-        fabricCanvasRef.current.add(fabricImg);
-        fabricCanvasRef.current.setActiveObject(fabricImg);
-        fabricCanvasRef.current.renderAll();
-      };
-      imgNativa.src = event.target.result;
-    };
-    reader.readAsDataURL(arquivo);
-
-    // Limpa o input para permitir selecionar a mesma imagem novamente se necessário
-    e.target.value = '';
-  };
-
-  //
-  const alternarModoCorte = () => {
-
-    if (!fabricCanvasRef.current) return;
-
-    const canvas = fabricCanvasRef.current;
-
-    const novoEstado = !corteAtivoRef.current;
-
-    // Atualiza o React
-    setCorteAtivo(novoEstado);
-
-    // Atualiza a ref usada pelo Fabric
-    corteAtivoRef.current = novoEstado;
-
-    // console.log("Modo corte:", corteAtivoRef.current);
-
-    // desliga a borracha
-    if (novoEstado && borrachaAtiva) {
-      canvas.isDrawingMode = false;
-      restaurarCursorPadrao();
-      setBorrachaAtiva(false);
-    }
-
-    canvas.defaultCursor = novoEstado
-      ? "crosshair"
-      : "default";
-
-  }
-
-  // Responsável por iniciar as funções do Fabric
-  useEffect(() => {
-    if (!paginaEmEdicaoTotal) {
-      setEditorCanvasSize({ width: 0, height: 0, scale: 1 });
-      if (fabricCanvasRef.current) {
-        console.log("Fechando modal: Destruindo instância do Fabric");
-        fabricCanvasRef.current.dispose();
-        fabricCanvasRef.current = null;
-      }
-      return;
-    }
-
-    let ativo = true;
-    let canvasInstancia = null;
-    let resizeObserver = null;
-    let atualizarDimensoesCanvas = null;
-
-    const inicializarEditor = async () => {
-      try {
-        console.log("--- DEBUG START ---");
-        const loadingTask = pdfjsLib.getDocument(paginaEmEdicaoTotal.url);
-        const pdf = await loadingTask.promise;
-
-        if (!ativo) return;
-
-        const page = await pdf.getPage(paginaEmEdicaoTotal.pageNumber);
-        const viewport = page.getViewport({ scale: 1.2 });
-
-        // Criando o canvas temporário em memória para o PDF.js
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = viewport.width;
-        tempCanvas.height = viewport.height;
-        const context = tempCanvas.getContext('2d');
-
-        await page.render({ canvasContext: context, viewport: viewport }).promise;
-        if (!ativo) return;
-
-        const pdfPageImgUrl = tempCanvas.toDataURL('image/png');
-
-        const elementoCanvas = document.getElementById('fabric-lousa');
-        if (!elementoCanvas) return;
-
-        // Inicializa o Canvas do Fabric v7
-        canvasInstancia = new fabric.Canvas('fabric-lousa', {
-          width: viewport.width,
-          height: viewport.height,
-          enablePointerEvents: true,
-          allowTouchScrolling: false,
-        });
-        fabricCanvasRef.current = canvasInstancia;
-
-        // Reduz apenas o tamanho visual no celular; as coordenadas internas
-        // continuam iguais às do PDF, preservando textos, imagens e recortes.
-        atualizarDimensoesCanvas = () => {
-          const area = editorViewportRef.current;
-          if (!area || !canvasInstancia) return;
-
-          const larguraDisponivel = Math.max(240, area.clientWidth - 24);
-          const escalaVisual = Math.min(1, larguraDisponivel / viewport.width);
-          const larguraVisual = viewport.width * escalaVisual;
-          const alturaVisual = viewport.height * escalaVisual;
-
-          canvasInstancia.setDimensions(
-            { width: larguraVisual, height: alturaVisual },
-            { cssOnly: true }
-          );
-
-          setEditorCanvasSize({
-            width: larguraVisual,
-            height: alturaVisual,
-            scale: escalaVisual,
-          });
-
-          if (canvasInstancia.upperCanvasEl) {
-            canvasInstancia.upperCanvasEl.style.touchAction = 'none';
-          }
-
-          canvasInstancia.calcOffset();
-          canvasInstancia.requestRenderAll();
-        };
-
-        atualizarDimensoesCanvas();
-
-        if (window.ResizeObserver && editorViewportRef.current) {
-          resizeObserver = new window.ResizeObserver(atualizarDimensoesCanvas);
-          resizeObserver.observe(editorViewportRef.current);
-        } else {
-          window.addEventListener('resize', atualizarDimensoesCanvas);
-        }
-
-
-        // Configurações iniciais do Fabric para o recorte
-        canvasInstancia.on("mouse:down", (opt) => {
-
-          if (!corteAtivoRef.current)
-            return;
-
-          if (opt.target === cropRectRef.current) {
-            return;
-          }
-
-          canvasInstancia.discardActiveObject();
-          canvasInstancia.selection = false;
-
-          isDrawingCropRef.current = true;
-
-          const pointer = { x: opt.scenePoint.x, y: opt.scenePoint.y };
-
-          cropStartRef.current = { x: pointer.x, y: pointer.y };
-
-          if (cropRectRef.current) {
-            canvasInstancia.remove(cropRectRef.current);
-            cropRectRef.current = null;
-          }
-
-          const rect = new fabric.Rect({
-            left: pointer.x,
-            top: pointer.y,
-            width: 0,
-            height: 0,
-            fill: "rgba(59,130,246,0.15)",
-            stroke: "#2563eb",
-            strokeWidth: 2,
-            strokeDashArray: [6, 6],
-            selectable: false,
-            evented: false,
-            hasControls: false,
-            hasBorders: false,
-            originX: "left",
-            originY: "top",
-          });
-
-          canvasInstancia.add(rect);
-
-          cropRectRef.current = rect;
-
-          canvasInstancia.requestRenderAll();
-        });
-
-
-        canvasInstancia.on("mouse:move", (opt) => {
-
-          if (!isDrawingCropRef.current)
-            return;
-
-          const pointer = opt.scenePoint;
-
-          const rect = cropRectRef.current;
-
-          if (!rect)
-            return;
-
-          console.log("Inicial:", cropStartRef.current, "Atual:", pointer);
-
-          rect.set({
-            left: Math.min(cropStartRef.current.x, pointer.x),
-            top: Math.min(cropStartRef.current.y, pointer.y),
-            width: Math.abs(pointer.x - cropStartRef.current.x),
-            height: Math.abs(pointer.y - cropStartRef.current.y),
-          });
-
-          rect.setCoords();
-
-          canvasInstancia.requestRenderAll();
-        });
-
-
-        canvasInstancia.on("mouse:up", () => {
-
-          if (!isDrawingCropRef.current)
-            return;
-
-          isDrawingCropRef.current = false;
-
-          canvasInstancia.selection = true;
-
-          if (!cropRectRef.current)
-            return;
-
-          cropRectRef.current.set({
-            selectable: true,
-            evented: true,
-            hasControls: true,
-            hasBorders: true,
-            lockRotation: true,
-          });
-
-          cropRectRef.current.setCoords();
-
-          canvasInstancia.setActiveObject(cropRectRef.current);
-
-          // ==========================================
-          // NOVO: CAPTURA E SALVA AS COORDENADAS AQUI
-          // ==========================================
-          const dadosCorte = obterCoordenadasCorte();
-          if (dadosCorte && paginaEmEdicaoTotal) {
-            // Atualiza a configuração da página ativa com os dados do corte
-            updatePageConfig(paginaEmEdicaoTotal.pageNumber, 'corte', dadosCorte);
-          }
-          // ==========================================
-
-          // Sai do modo desenho
-          corteAtivoRef.current = false;
-          setCorteAtivo(false);
-
-          canvasInstancia.defaultCursor = "default";
-
-          canvasInstancia.requestRenderAll();
-        });
-
-        // Criamos a imagem nativa do PDF
-        const imgNativa = new Image();
-        imgNativa.onload = async () => {
-          if (!ativo) return;
-
-          const fabricImg = new fabric.FabricImage(imgNativa, {
-            left: 0,
-            top: 0,
-            originX: 'left',
-            originY: 'top'
-          });
-
-
-          const edicaoExistente = edicoesFabricPaginas[paginaEmEdicaoTotal.pageNumber];
-
-          if (edicaoExistente && edicaoExistente !== "{}") {
-            try {
-              // NO FABRIC v7, loadFromJSON RETORNA UMA PROMISE E NÃO ACEITA CALLBACKS TRADICIONAIS
-              const dadosJson = JSON.parse(edicaoExistente);
-              await canvasInstancia.loadFromJSON(dadosJson);
-
-              // Reatribui o fundo APÓS carregar o JSON para não ser limpo por ele
-              canvasInstancia.backgroundImage = fabricImg;
-              console.log("Edições anteriores e fundo restaurados com sucesso.");
-            } catch (jsonErr) {
-              console.error("Erro ao processar JSON do banco:", jsonErr);
-              canvasInstancia.backgroundImage = fabricImg;
-            }
-          } else {
-            canvasInstancia.backgroundImage = fabricImg;
-          }
-
-          canvasInstancia.renderAll();
-          if (atualizarDimensoesCanvas) atualizarDimensoesCanvas();
-          canvasInstancia.calcOffset();
-
-        };
-        // console.log('OBJETOS FABRIC:', canvasInstancia.getObjects()
-
-        imgNativa.src = pdfPageImgUrl;
-
-      } catch (error) {
-        console.error("ERRO DETECTADO NO FLUXO DE EDIDOR:", error);
-      }
-    };
-
-    const timer = setTimeout(() => {
-      inicializarEditor();
-    }, 250);
-
-    return () => {
-      ativo = false;
-      clearTimeout(timer);
-      if (resizeObserver) resizeObserver.disconnect();
-      if (atualizarDimensoesCanvas) window.removeEventListener('resize', atualizarDimensoesCanvas);
-      if (canvasInstancia) {
-        canvasInstancia.clear();
-        canvasInstancia.dispose();
-      }
-    };
-  }, [paginaEmEdicaoTotal]);
-
-  const limparCorte = () => {
-    // 1. Limpa os elementos visuais do Canvas atual do Fabric
-    if (fabricCanvasRef.current) {
-      const canvas = fabricCanvasRef.current;
-
-      // Remove o retângulo do corte da tela
-      if (cropRectRef.current) {
-        canvas.remove(cropRectRef.current);
-        cropRectRef.current = null;
-      }
-
-      // Remove a máscara/overlay se existir
-      if (cropOverlayRef.current) {
-        canvas.remove(cropOverlayRef.current);
-        cropOverlayRef.current = null;
-      }
-
-      // Desativa o modo e o cursor de corte
-      setCorteAtivo(false);
-      corteAtivoRef.current = false; // Importante atualizar a Ref também!
-      canvas.defaultCursor = "default";
-      canvas.renderAll();
-    }
-
-    // 2. Limpa o estado local de preview do componente
-    setCropArea(null);
-
-    // ==========================================================
-    // CORREÇÃO CRÍTICA: Remover o corte do estado global do React
-    // ==========================================================
-    if (paginaEmEdicaoTotal) {
-      // Usamos a sua função utilitária nativa para definir o corte como null
-      updatePageConfig(paginaEmEdicaoTotal.pageNumber, 'corte', null);
-    }
-  };
-
   const ativarTesteHibrido = async () => {
     if (!paginaEmEdicaoTotal) return;
 
@@ -1990,13 +1301,13 @@ export default function EditorPdf() {
  * Repare que passamos o header (que era usado anteriormente) para o AuthenticatedLayout.
  */
 EditorPdf.layout = page => (
-    <AuthenticatedLayout
-        // header={
-        //     <h2 className="text-xl font-semibold leading-tight text-gray-800">
-        //         Bem-vindo ao PDF Digital Fácil!
-        //     </h2>
-        // }
-    >
-        {page}
-    </AuthenticatedLayout>
+  <AuthenticatedLayout
+  // header={
+  //     <h2 className="text-xl font-semibold leading-tight text-gray-800">
+  //         Bem-vindo ao PDF Digital Fácil!
+  //     </h2>
+  // }
+  >
+    {page}
+  </AuthenticatedLayout>
 );
