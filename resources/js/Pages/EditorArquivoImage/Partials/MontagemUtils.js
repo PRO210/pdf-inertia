@@ -126,10 +126,7 @@ export const calcularEscala = (
 
         // Preenche a área, permitindo corte das extremidades.
         case 'folha':
-            return Math.max(
-                escalaLargura,
-                escalaAltura
-            );
+            return 1;
 
         default:
             return Math.min(1, escalaAjuste);
@@ -149,7 +146,6 @@ export const calcularLayoutImagem = ({
 }) => {
     const dimensoes = obterDimensoesImagem(imagem);
 
-    // A orientação é determinada pela imagem.
     const orientacao = obterOrientacao(
         dimensoes.larguraPt,
         dimensoes.alturaPt
@@ -171,12 +167,23 @@ export const calcularLayoutImagem = ({
         redimensionar
     );
 
-    const largura = dimensoes.larguraPt * escala;
-    const altura = dimensoes.alturaPt * escala;
+    // No modo folha, preenche toda a área útil,
+    // mesmo que seja necessário distorcer a imagem.
+    const largura = redimensionar === 'folha'
+        ? area.largura
+        : dimensoes.larguraPt * escala;
 
-    // Centraliza a imagem na área útil.
-    const x = area.x + (area.largura - largura) / 2;
-    const y = area.y + (area.altura - altura) / 2;
+    const altura = redimensionar === 'folha'
+        ? area.altura
+        : dimensoes.alturaPt * escala;
+
+    const x = redimensionar === 'folha'
+        ? area.x
+        : area.x + (area.largura - largura) / 2;
+
+    const y = redimensionar === 'folha'
+        ? area.y
+        : area.y + (area.altura - altura) / 2;
 
     return {
         orientacao,
@@ -187,9 +194,7 @@ export const calcularLayoutImagem = ({
         y,
         largura,
         altura,
-
-        // Indica ao serviço se será necessário recortar.
-        recortar: redimensionar === 'folha',
+        recortar: false,
     };
 };
 
@@ -262,6 +267,7 @@ export const calcularDimensoesComposicao = ({
  * A escala é aplicada à união inteira, preservando
  * as dimensões relativas das imagens.
  */
+
 export const calcularLayoutComposicao = ({
     imagens,
     modo,
@@ -275,7 +281,6 @@ export const calcularLayoutComposicao = ({
         espacamento,
     });
 
-    // A orientação considera a dimensão total da composição.
     const orientacao = obterOrientacao(
         composicao.largura,
         composicao.altura
@@ -297,15 +302,27 @@ export const calcularLayoutComposicao = ({
         redimensionar
     );
 
-    const larguraFinal = composicao.largura * escala;
-    const alturaFinal = composicao.altura * escala;
+    const preencherFolha = redimensionar === 'folha';
 
-    // Centraliza a composição na área útil.
-    const deslocamentoX =
-        area.x + (area.largura - larguraFinal) / 2;
+    // Permite escalas independentes somente no modo folha.
+    const escalaX = preencherFolha
+        ? area.largura / composicao.largura
+        : escala;
 
-    const deslocamentoY =
-        area.y + (area.altura - alturaFinal) / 2;
+    const escalaY = preencherFolha
+        ? area.altura / composicao.altura
+        : escala;
+
+    const larguraFinal = composicao.largura * escalaX;
+    const alturaFinal = composicao.altura * escalaY;
+
+    const deslocamentoX = preencherFolha
+        ? area.x
+        : area.x + (area.largura - larguraFinal) / 2;
+
+    const deslocamentoY = preencherFolha
+        ? area.y
+        : area.y + (area.altura - alturaFinal) / 2;
 
     let posicaoAtual = 0;
 
@@ -314,21 +331,19 @@ export const calcularLayoutComposicao = ({
         let y = deslocamentoY;
 
         if (modo === 'horizontal') {
-            x += posicaoAtual * escala;
+            x += posicaoAtual * escalaX;
 
-            // Centraliza verticalmente cada imagem.
             y += (
                 (composicao.altura - item.altura) / 2
-            ) * escala;
+            ) * escalaY;
 
             posicaoAtual += item.largura + composicao.espacamento;
         } else {
-            y += posicaoAtual * escala;
+            y += posicaoAtual * escalaY;
 
-            // Centraliza horizontalmente cada imagem.
             x += (
                 (composicao.largura - item.largura) / 2
-            ) * escala;
+            ) * escalaX;
 
             posicaoAtual += item.altura + composicao.espacamento;
         }
@@ -337,8 +352,8 @@ export const calcularLayoutComposicao = ({
             imagem: item.imagem,
             x,
             y,
-            largura: item.largura * escala,
-            altura: item.altura * escala,
+            largura: item.largura * escalaX,
+            altura: item.altura * escalaY,
         };
     });
 
@@ -349,7 +364,7 @@ export const calcularLayoutComposicao = ({
         escala,
         largura: larguraFinal,
         altura: alturaFinal,
-        recortar: redimensionar === 'folha',
+        recortar: false,
         itens,
     };
 };

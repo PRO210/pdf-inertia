@@ -266,21 +266,27 @@ export const gerarPdfService = async ({
 };
 
 /**
- * Gera o PDF e inicia seu download.
+ * Gera o PDF e inicia o download contabilizado.
  */
-export const baixarPdfMontagem = async (params) => {
+export const baixarPdfMontagem = async (
+    params,
+    processarDownload
+) => {
     const blob = await gerarPdfService(params);
 
     const url = URL.createObjectURL(blob);
 
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'montagem-imagens.pdf';
+    // Conta somente as imagens selecionadas para o PDF.
+    const quantidade = params.config.selecionadas.length;
 
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    // Libera a URL depois de iniciar o download.
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    try {
+        await processarDownload(
+            url,
+            quantidade,
+            'editor-arquivo-image'
+        );
+    } finally {
+        URL.revokeObjectURL(url);
+    }
 };
+

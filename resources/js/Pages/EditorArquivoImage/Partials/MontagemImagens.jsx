@@ -140,7 +140,7 @@ export default function MontagemImagens({ imagens = [], onChange }) {
                 return {
                     width: '100%',
                     height: '100%',
-                    objectFit: 'cover',
+                    objectFit: 'contain',
                 };
 
             default:
@@ -159,9 +159,21 @@ export default function MontagemImagens({ imagens = [], onChange }) {
     }
 
     /**
- * Aplica o redimensionamento escolhido a todas as imagens selecionadas.
- */
+  * Aplica o redimensionamento escolhido conforme o escopo.
+  */
     const aplicarRedimensionamentoGeral = () => {
+
+        // Se o escopo for união completa, altera o ajuste da união.
+        if (modo !== 'individual' && escopo === 'uniao') {
+            setAjustesUniao((prev) => ({
+                ...prev,
+                redimensionar: redimensionarGeral,
+            }));
+
+            return;
+        }
+
+        // Caso contrário, aplica individualmente às imagens selecionadas.
         setAjustesImagens((prev) => {
             const novosAjustes = { ...prev };
 
@@ -177,13 +189,12 @@ export default function MontagemImagens({ imagens = [], onChange }) {
     };
 
     return (
-        <section className="mt-6 space-y-4 rounded-xl border border-gray-200 p-4">
+        <section className=" space-y-4 rounded-xl border border-gray-200 p-4">
 
             <div>
                 <h3 className="text-lg font-semibold text-gray-700">
                     Montagem de imagens
                 </h3>
-
                 <p className="text-sm text-gray-500">
                     Selecione e organize as imagens para o PDF.
                 </p>
@@ -225,7 +236,7 @@ export default function MontagemImagens({ imagens = [], onChange }) {
                     </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                     {imagens.map(imagem => {
                         const selecionada = selecionadas.includes(imagem.id);
 
@@ -273,18 +284,14 @@ export default function MontagemImagens({ imagens = [], onChange }) {
 
                         <div className="flex flex-wrap gap-4 text-sm">
                             <label className="flex items-center gap-2">
-                                <input
-                                    type="radio"
-                                    checked={escopo === 'imagem'}
+                                <input type="radio" checked={escopo === 'imagem'}
                                     onChange={() => setEscopo('imagem')}
                                 />
                                 Por imagem
                             </label>
 
                             <label className="flex items-center gap-2">
-                                <input
-                                    type="radio"
-                                    checked={escopo === 'uniao'}
+                                <input type="radio" checked={escopo === 'uniao'}
                                     onChange={() => setEscopo('uniao')}
                                 />
                                 União completa
@@ -299,8 +306,7 @@ export default function MontagemImagens({ imagens = [], onChange }) {
                     </label>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <select
-                            value={redimensionarGeral}
+                        <select value={redimensionarGeral}
                             onChange={(e) => setRedimensionarGeral(e.target.value)}
                             className="rounded-md border px-3 py-2 text-sm"
                         >
@@ -309,9 +315,7 @@ export default function MontagemImagens({ imagens = [], onChange }) {
                             <option value="folha">Ocupar folha A4</option>
                         </select>
 
-                        <button
-                            type="button"
-                            onClick={aplicarRedimensionamentoGeral}
+                        <button type="button" onClick={aplicarRedimensionamentoGeral}
                             disabled={selecionadas.length === 0}
                             className="rounded-md bg-purple-700 px-3 py-2 text-sm text-white
                 hover:bg-purple-800 disabled:cursor-not-allowed disabled:opacity-50"
@@ -329,99 +333,92 @@ export default function MontagemImagens({ imagens = [], onChange }) {
                 {/* Configuração da união */}
                 {modo !== 'individual' && escopo === 'uniao' && (
                     <div className="space-y-3">
-
                         <label className="block text-sm font-medium">
                             Redimensionamento da união
                         </label>
 
-                        <select
-                            value={ajustesUniao.redimensionar}
-                            onChange={e =>
-                                alterarUniao('redimensionar', e.target.value)
-                            }
-                            className="w-full rounded-lg border border-gray-300 p-2 text-sm"
-                        >
-                            <option value="original">
-                                Manter tamanho original
-                            </option>
+                        {/* Container responsivo: 1 coluna no mobile, 2 colunas a partir de 'sm' */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {/* Campo do Select */}
+                            <select
+                                value={ajustesUniao.redimensionar}
+                                onChange={e => alterarUniao('redimensionar', e.target.value)}
+                                className="w-full rounded-lg border border-gray-300 p-2 text-sm bg-white"
+                            >
+                                <option value="original">
+                                    Manter tamanho original
+                                </option>
+                                <option value="proporcional">
+                                    Ajustar proporcionalmente
+                                </option>
+                                <option value="folha">
+                                    Ocupar folha A4
+                                </option>
+                            </select>
 
-                            <option value="proporcional">
-                                Ajustar proporcionalmente
-                            </option>
-
-                            <option value="folha">
-                                Ocupar folha A4
-                            </option>
-                        </select>
-
-                        <label className="block text-sm">
-                            Espaçamento entre imagens (px)
-
-                            <input
-                                type="number"
-                                min="0"
-                                value={ajustesUniao.espacamento}
-                                onChange={e =>
-                                    alterarUniao(
-                                        'espacamento',
-                                        Math.max(0, Number(e.target.value))
-                                    )
-                                }
-                                className="mt-1 w-full rounded border p-2"
-                            />
-                        </label>
+                            {/* Campo do Input */}
+                            <div className="flex flex-col">
+                                <label className="block text-sm mb-1 sm:hidden">
+                                    Espaçamento entre imagens (px)
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={ajustesUniao.espacamento}
+                                    onChange={e =>
+                                        alterarUniao(
+                                            'espacamento',
+                                            Math.max(0, Number(e.target.value))
+                                        )
+                                    }
+                                    className="w-full rounded border border-gray-300 p-2 text-sm"
+                                    placeholder="Espaçamento (px)"
+                                />
+                            </div>
+                        </div>
                     </div>
                 )}
+
 
                 {/* Configurações individuais */}
                 {(modo === 'individual' || escopo === 'imagem') && (
                     <div className="space-y-3">
-
                         <label className="block text-sm font-medium">
                             Redimensionamento por imagem
                         </label>
 
-                        {imagensSelecionadas.map(imagem => {
-                            const ajuste = obterAjuste(imagem);
+                        {/* Container pai alterado para grid responsivo */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {imagensSelecionadas.map(imagem => {
+                                const ajuste = obterAjuste(imagem);
 
-                            return (
-                                <div
-                                    key={imagem.id}
-                                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white p-3"
-                                >
-                                    <span
-                                        className="min-w-0 flex-1 truncate text-sm font-medium"
-                                        title={imagem.nome}
+                                return (
+                                    <div
+                                        key={imagem.id}
+                                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border bg-white p-3 shadow-sm"
                                     >
-                                        {imagem.nome}
-                                    </span>
+                                        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={imagem.nome}>
+                                            {imagem.nome}
+                                        </span>
 
-                                    <select
-                                        value={ajuste}
-                                        onChange={e =>
-                                            alterarImagem(
-                                                imagem.id,
-                                                'redimensionar',
-                                                e.target.value
-                                            )
-                                        }
-                                        className="max-w-full rounded-lg border border-gray-300 p-2 text-sm"
-                                    >
-                                        <option value="original">
-                                            Original
-                                        </option>
-
-                                        <option value="proporcional">
-                                            Proporcional
-                                        </option>
-
-                                        <option value="folha">
-                                            Ocupar folha A4
-                                        </option>
-                                    </select>
-                                </div>
-                            );
-                        })}
+                                        <select value={ajuste}
+                                            onChange={e =>
+                                                alterarImagem(
+                                                    imagem.id,
+                                                    'redimensionar',
+                                                    e.target.value
+                                                )
+                                            }
+                                            className="w-full sm:w-auto rounded-lg border border-gray-300 p-2 text-sm"
+                                        >
+                                            <option value="original">Original</option>
+                                            <option value="proporcional">Proporcional</option>
+                                            <option value="folha">Ocupar folha A4</option>
+                                        </select>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
                 )}
             </div>
@@ -447,7 +444,7 @@ export default function MontagemImagens({ imagens = [], onChange }) {
                     </span>
                 </div>
 
-                <div className="max-w-[560px] rounded-lg border border-gray-200 bg-gray-50 p-2">
+                <div className="max-w-full rounded-lg border border-gray-200 bg-gray-50 p-2">
 
                     <div
                         className={`flex ${modo === 'vertical'

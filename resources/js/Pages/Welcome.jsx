@@ -20,57 +20,69 @@ export default function Welcome({ auth, laravelVersion, phpVersion }) {
             <Head title="Bem vindo!" />
             <div className="bg-gray-50 text-black/50 dark:bg-black dark:text-white/50">
                 <div className="relative flex min-h-screen flex-col items-center justify-center selection:bg-[#FF2D20] selection:text-white">
-                    <div className="relative w-full max-w-2xl px-6 lg:max-w-7xl">
-                        {/* No <header> pai, altere de grid-cols-2 para grid-cols-1 no mobile */}
-                        <header className="grid grid-cols-1 items-center gap-2 py-10 lg:grid-cols-3">
+                    <div className="relative w-full max-w-2xl px-6 lg:max-w-full">
+                        {/* Header com altura maior e grid de 3 colunas */}
+                        <header className="w-full bg-[#FCF4ED] dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800 h-28 sm:h-28 flex items-center">
+                            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid grid-cols-3 items-center">
 
-                            {/* O container agora ocupa 100% da largura (w-full) e centraliza o conteúdo interno */}
-                            <div className="w-full col-span-1 flex justify-center items-center lg:col-start-2">
-                                {auth.user ? (
-                                    <Link href={route('dashboard')} className="flex justify-center w-full">
+                                {/* Coluna 1: Vazia (serve para equilibrar o layout) */}
+                                <div></div>
+
+                                {/* Coluna 2: Logo perfeitamente centralizada */}
+                                <div className="flex justify-center">
+                                    {auth.user ? (
+                                        <Link href={route('dashboard')} className="flex items-center">
+                                            <img
+                                                className="h-20 sm:h-24 w-auto object-contain rounded"
+                                                src="/imagens/logo.png"
+                                                alt="Logo"
+                                            />
+                                        </Link>
+                                    ) : (
                                         <img
-                                            className="h-auto max-w-full  text-white lg:text-[#FF2D20] rounded object-contain"
+                                            className="h-20 sm:h-24 w-auto object-contain rounded"
                                             src="/imagens/logo.png"
                                             alt="Logo"
                                         />
-                                    </Link>
-                                ) : (
-                                    <img
-                                        className="h-auto max-w-full text-white lg:text-[#FF2D20] rounded object-contain"
-                                        src="/imagens/logo.png"
-                                        alt="Logo"
-                                    />
-                                )}
-                            </div>
-                            <nav className="-mx-3 flex flex-1 justify-end">
-                                {auth.user ? (
-                                    ''
-                                ) : (
-                                    <>
-                                        <Link
-                                            href={route('login')}
-                                            className="font-bold rounded-md px-3 py-2 text-black ring-1 ring-transparent transition hover:text-black/70 focus:outline-none focus-visible:ring-[#FF2D20] dark:text-white dark:hover:text-white/80 dark:focus-visible:ring-white"
-                                        >
-                                            Login
-                                        </Link>
-                                        <Link
-                                            href={route('register')}
-                                            className=" font-bold rounded-md px-3 py-2 text-black ring-1 ring-transparent transition hover:text-black/70 focus:outline-none focus-visible:ring-[#FF2D20] dark:text-white dark:hover:text-white/80 dark:focus-visible:ring-white"
-                                        >
-                                            Registro
-                                        </Link>
-                                    </>
-                                )}
-                            </nav>
-                        </header>
+                                    )}
+                                </div>
 
-                        <main className="mt-6">
+                                {/* Coluna 3: Navegação alinhada à direita */}
+                                <nav className="flex justify-end items-center gap-4">
+                                    {auth.user ? (
+                                        <Link
+                                            href={route('dashboard')}
+                                            className="font-semibold text-sm text-gray-700 hover:text-[#FF2D20] dark:text-gray-200 dark:hover:text-white transition"
+                                        >
+                                            {/* Dashboard */}
+                                        </Link>
+                                    ) : (
+                                        <>
+                                            <Link
+                                                href={route('login')}
+                                                className="font-semibold text-sm rounded-md px-3 py-2 text-gray-700 transition hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D20] dark:text-gray-200 dark:hover:text-white"
+                                            >
+                                                Login
+                                            </Link>
+                                            <Link
+                                                href={route('register')}
+                                                className="font-semibold text-sm rounded-md px-4 py-2 bg-[#FF2D20] text-white transition hover:bg-[#e02418] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D20]"
+                                            >
+                                                Registro
+                                            </Link>
+                                        </>
+                                    )}
+                                </nav>
+
+                            </div>
+
+                        </header>
+                       
+                        <main className="">
                             <div className="w-full min-h-screen bg-gray-50 dark:bg-zinc-950 px-4 sm:px-6 lg:px-8 py-10">
                                 <div className="grid grid-cols-1 flex-col-2 sm:grid-cols-2  gap-8 items-stretch">
                                     {/* Primeiro link */}
-                                    <a
-                                        href="#"
-                                        id="docs-card"
+                                    <a href="#" id="docs-card"
                                         className="flex flex-col gap-6 overflow-hidden rounded-lg bg-white p-6 shadow-[0px_14px_34px_0px_rgba(0,0,0,0.08)] ring-1 ring-white/[0.05] transition duration-300 hover:text-black/70 hover:ring-black/20 focus:outline-none focus-visible:ring-[#FF2D20] lg:p-10 lg:pb-10 dark:bg-zinc-900 dark:ring-zinc-800 dark:hover:text-white/70 dark:hover:ring-zinc-700 dark:focus-visible:ring-[#FF2D20]"
                                     >
                                         <div className="relative flex items-center gap-6 lg:items-end">
@@ -107,8 +119,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion }) {
                                     </a>
 
                                     {/* Segundo link */}
-                                    <a
-                                        href="#"
+                                    <a href="#"
                                         className="flex flex-col gap-6 rounded-lg bg-white p-6 shadow-[0px_14px_34px_0px_rgba(0,0,0,0.08)] ring-1 ring-white/[0.05] transition duration-300 hover:text-black/70 hover:ring-black/20 focus:outline-none focus-visible:ring-[#FF2D20] lg:p-10 lg:pb-10 dark:bg-zinc-900 dark:ring-zinc-800 dark:hover:text-white/70 dark:hover:ring-zinc-700 dark:focus-visible:ring-[#FF2D20]"
                                     >
                                         <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#FF2D20]/10 sm:size-16">
@@ -129,7 +140,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion }) {
                             {/* <div className="xs: bg-blue-700  sm:bg-gray-500  md:bg-red-600  lg:bg-yellow-500 xl:bg-green-500 h-6 mx-8"></div> */}
 
                             {/* Terceiro bloco */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 items-stretch gap-8">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 items-stretch gap-8">
 
                                 <Link href={route('pdf.editor')} className="flex flex-col items-center justify-start">
                                     <div className="overflow-hidden rounded shadow-md bg-[#FF2D20]/10 hover:shadow-lg transition pb-6">
@@ -170,7 +181,21 @@ export default function Welcome({ auth, laravelVersion, phpVersion }) {
                                         </div>
                                         <img
                                             className="px-2 max-h-44 m-auto object-contain transform transition-transform duration-300 hover:scale-105"
-                                            src="/imagens/editor-pdf.png" alt="editor de pdf"
+                                            src="/imagens/editor-pdf.png" alt="Editor de pdf"
+                                        />
+                                    </div>
+                                </Link>
+
+                                <Link href={route('editor-arquivo-image')} className="flex flex-col items-center justify-start">
+                                    <div className="overflow-hidden rounded hover:shadow-md bg-[#FF2D20]/10 transition pb-6">
+                                        <div className="p-4 text-xl text-center">
+                                            <p className="font-semibold text-black dark:text-white">
+                                            Organize seus <strong> arquivos de imagens </strong> em pastas e encontre tudo rápido!
+                                            </p>
+                                        </div>
+                                        <img
+                                            className="px-2 max-h-44 m-auto object-contain transform transition-transform duration-300 hover:scale-105"
+                                            src="/imagens/gerenciador-arquivos-image.png" alt="Gerenciador de Arquivos de Imagens"
                                         />
                                     </div>
                                 </Link>
@@ -183,8 +208,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion }) {
                                                 Aplique  <strong> formas   </strong> em sua imagens e se divirta com as posssibilidades!
                                             </p>
                                         </div>
-                                        <img
-                                            className="px-2 max-h-36 m-auto object-contain transform transition-transform duration-300 hover:scale-105"
+                                        <img className="px-2 max-h-36 m-auto object-contain transform transition-transform duration-300 hover:scale-105"
                                             src="/imagens/image-in-mask.png"
                                             alt="Fotos em Formas"
                                         />
@@ -215,7 +239,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion }) {
                                         </div>
                                         <img className="px-2 max-h-36 m-auto object-contain transform transition-transform duration-300 hover:scale-105"
                                             src="imagens/text-to-image.png" alt="Criação e edição de imagens via texto" />
-                                        
+
                                     </div>
                                 </Link>
 
